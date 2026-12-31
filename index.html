@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<title>Simulador Maraponga</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="description" content="Treino em 3D do percurso da prova prática de carro na Maraponga, em Fortaleza.">
+<meta name="robots" content="noindex"><meta name="theme-color" content="#00472b">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" sizes="192x192" href="icone-192.png"><link rel="apple-touch-icon" href="icone-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Maraponga">
+<style>@font-face{font-family:Overpass;font-weight:100 900;src:url(overpass.woff2) format("woff2");font-display:swap}</style>
+<style>
+:root{--st:calc(env(safe-area-inset-top,0px) + var(--ct,0px));--sr:calc(env(safe-area-inset-right,0px) + var(--cr,0px) + var(--rec,0px));--sb:calc(env(safe-area-inset-bottom,0px) + var(--cb,0px));--sl:calc(env(safe-area-inset-left,0px) + var(--cl,0px) + var(--rec,0px));--vh:1vh;--verde:#00663d;--fundo:#00472b;--papel:#fff;--tinta:#13201a;--amar:#ffc72c;--verm:#c4161c;color-scheme:light}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}#hud,#hud *{touch-action:none}#mede{position:fixed;inset:0;visibility:hidden;pointer-events:none;z-index:-1;padding-left:env(safe-area-inset-left,0px)}
+html,body{margin:0;height:100%;overflow:hidden;background:#d5e4ea;color:var(--papel);font:16px/1.45 Overpass,"Highway Gothic",Arial,sans-serif;overscroll-behavior:none}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--amar);outline-offset:2px}
+#tela3d{position:fixed;left:var(--cl,0px);top:var(--ct,0px);width:calc(100% - var(--cl,0px) - var(--cr,0px));height:calc(100% - var(--ct,0px) - var(--cb,0px));display:block;touch-action:none}
+#carrega{position:fixed;inset:0;display:grid;place-content:center;background:var(--verde);font-weight:700;font-size:20px;text-align:center;padding:24px}
+/* menu: placa de orientação */
+.tela{position:fixed;inset:0;overflow:auto;padding:max(16px,var(--st)) max(16px,var(--sr)) max(16px,var(--sb)) max(16px,var(--sl));display:grid;align-items:center;justify-items:start}
+.placa{width:min(560px,100%);background:var(--verde);border-radius:18px;padding:7px;box-shadow:0 18px 50px rgba(0,30,18,.45)}
+.placa>div{border:3px solid #fff;border-radius:13px;padding:20px 22px}
+h1{font-size:clamp(30px,5vw,42px);line-height:1.05;margin:0 0 6px;font-weight:800;text-wrap:balance}
+h2{font-size:18px;margin:18px 0 8px;font-weight:700}
+p{margin:0 0 10px}
+.rot{display:grid;gap:8px}
+.rot button{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;text-align:left;padding:11px 14px;border-radius:10px;background:var(--fundo);min-height:44px}
+.rot button i{grid-row:span 2;align-self:center;width:18px;height:18px;border-radius:50%;border:3px solid #fff}
+.rot b{font-size:17px}.rot span{font-size:14.5px;color:#d8eee2}
+[data-g][aria-pressed=true]{background:#fff;color:var(--tinta)}
+.rot [aria-pressed=true] span{color:#3d5247}.rot [aria-pressed=true] i{border:5px solid var(--verde);background:var(--amar)}
+.par{display:grid;grid-template-columns:1fr 1fr;gap:0 18px}
+.seg{display:flex;background:var(--fundo);border-radius:10px;padding:3px}
+.seg button{flex:1;min-height:42px;border-radius:8px;font-weight:600;padding:4px 6px}
+.acao{display:block;width:100%;min-height:54px;margin-top:18px;border-radius:10px;background:var(--amar);color:#1c1600;font-weight:800;font-size:20px}
+.acao:hover{background:#ffd65c}
+details{margin-top:14px;border-top:2px solid rgba(255,255,255,.35);padding-top:10px}
+summary{cursor:pointer;font-weight:700;min-height:32px;padding:4px 0}
+details li{margin:0 0 7px}details ul{padding-left:20px;margin:8px 0}details a{color:#fff}
+kbd{font:600 14px Overpass,Arial;background:#fff;color:var(--tinta);border-radius:5px;padding:2px 7px 0}
+.tc{display:grid;grid-template-columns:auto 1fr;gap:7px 12px;font-size:15px;align-items:baseline;margin:8px 0}
+.min{font-size:14px;color:#d8eee2;margin:12px 0 0}
+/* jogo */
+#hud{display:none}.jogo #hud{display:block}
+#ins{position:fixed;top:calc(10px + var(--st));left:calc(12px + var(--sl));max-width:min(350px,38vw);background:var(--verde);border:2px solid #fff;outline:4px solid var(--verde);border-radius:10px;padding:9px 13px;display:grid;grid-template-columns:auto 1fr;gap:0 11px;align-items:center;pointer-events:none}
+#seta{width:30px;height:30px;grid-row:span 2}#seta path{fill:none;stroke:#fff;stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
+#seta .r,#seta .d,#seta .e{display:none}#seta.reto .r,#seta.dir .d,#seta.esq .e,#seta.muda .m{display:block}#seta:not(.muda) .m{display:none}
+#insT{font-weight:700;font-size:17px;line-height:1.2}#insD{font-size:15px;color:#d8eee2}#insD:empty{display:none}
+#dica{position:fixed;top:calc(12px + var(--st));left:50%;transform:translateX(-50%);margin-top:92px;max-width:min(430px,74vw);background:var(--amar);color:#1c1600;font-weight:700;border-radius:8px;padding:8px 14px;text-align:center;pointer-events:none;line-height:1.25}
+#aviso{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%);width:min(430px,86vw);border-radius:12px;padding:13px 17px;background:#fff;color:var(--tinta);box-shadow:0 10px 34px rgba(0,0,0,.35);pointer-events:none;z-index:3}
+#aviso.falta{background:var(--verm);color:#fff;border:3px solid #fff}#avT{font-weight:800;font-size:19px;line-height:1.2}#avX{font-size:15.5px}
+#pl{position:fixed;top:calc(10px + var(--st));right:calc(12px + var(--sr));display:flex;gap:8px;align-items:stretch}
+#pl>*{background:rgba(16,22,19,.82);border-radius:10px;min-height:46px;padding:4px 12px;display:flex;align-items:center;gap:7px;font-size:14px}
+#faltas{font-weight:800;font-size:23px;font-variant-numeric:tabular-nums}.mal #faltas{color:#ff8a80}.prova #pts{display:none}
+#vel{position:fixed;bottom:calc(10px + var(--sb));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;background:rgba(16,22,19,.85);border-radius:12px;padding:6px 13px;font-variant-numeric:tabular-nums;pointer-events:none}
+#kmh{font-size:30px;font-weight:800;min-width:1.3em;text-align:right;line-height:1}#vel small{font-size:13px}#mar{font-size:24px;font-weight:800;min-width:1.3em;text-align:center}
+#lim{width:38px;height:38px;border-radius:50%;background:#fff;border:5px solid var(--verm);color:#111;display:grid;place-items:center;font-weight:800;font-size:15px;line-height:1;padding-top:2px}#lim.passou{background:var(--amar)}
+#emb{width:52px;height:8px;border-radius:4px;background:#3c4741;overflow:hidden}#emN{height:100%;background:var(--amar)}.auto #embW,.auto .man,.assist .man{display:none!important}
+#embW{font-size:12px;display:grid;gap:3px}
+#volta{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--amar);color:#1c1600;font-weight:800;border-radius:10px;padding:14px 20px;z-index:4}
+.bt{background:rgba(16,22,19,.8);border-radius:11px;min-width:50px;min-height:48px;display:grid;place-items:center;font-size:13px;font-weight:700;padding:4px 7px;line-height:1.1;user-select:none;-webkit-user-select:none;touch-action:none}
+.bt svg{width:24px;height:24px;fill:currentColor}
+.bt.on{background:#13b35a}#bC[aria-pressed=true],#bM[aria-pressed=true]{background:#0b7d47}#bF[aria-pressed=true]{background:var(--verm)}
+.fil{display:flex;gap:7px;flex-wrap:wrap}
+#zonaV{position:fixed;left:0;bottom:0;width:36vw;height:calc(66*var(--vh));touch-action:none}
+#vol{position:fixed;left:calc(14px + var(--sl));bottom:calc(10px + var(--sb));width:clamp(112px,calc(36*var(--vh)),170px);aspect-ratio:1;transform:rotate(var(--g,0deg));opacity:.9;pointer-events:none}
+#setas{display:flex;gap:7px}#setas .bt{min-width:76px;min-height:52px}
+#botoes{position:fixed;left:calc(12px + var(--sl));top:calc(84px + var(--st))}
+#meio{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + var(--sb));display:grid;gap:7px;justify-items:center}
+#cx{position:fixed;display:grid;justify-items:center;align-content:space-between;right:calc(20px + var(--sr));bottom:calc(10px + var(--sb));width:72px;height:clamp(116px,calc(42*var(--vh)),190px);padding:4px 0;border-radius:36px;background:linear-gradient(rgba(16,22,19,.62),rgba(16,22,19,.42));border:2px solid rgba(255,255,255,.28);touch-action:none;cursor:ns-resize}#cx svg{width:30px;height:30px;fill:rgba(255,255,255,.55)}#cx svg.pisca{fill:var(--amar);background:none;animation:sobe .6s infinite alternate}@keyframes sobe{to{transform:translateY(-5px) scale(1.25)}}#cDn.pisca{animation-direction:alternate-reverse!important}
+#mar2{width:58px;height:58px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:25px;line-height:1;background:radial-gradient(circle at 35% 28%,#59605f,#1b1f20 62%);border:2px solid #0c0e0e;transform:translateY(var(--d,0px));pointer-events:none}
+#fr{display:none;position:fixed;right:calc(20px + var(--sr));bottom:calc(10px + var(--sb));border-radius:16px;overflow:hidden;border:2px solid rgba(255,255,255,.28)}.auto #fr{display:grid}.auto #cx{display:none}#fr button{width:66px;height:58px;background:rgba(16,22,19,.62);font-size:12px;font-weight:700;display:grid;place-content:center;justify-items:center;line-height:1.15;touch-action:none;user-select:none;-webkit-user-select:none}#fr b{font-size:21px;line-height:1}#fr button+button{border-top:2px solid rgba(255,255,255,.25)}#bFrente[aria-pressed=true]{background:#0b7d47}#bRe[aria-pressed=true]{background:#b07b00}
+#oT{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + var(--sb));min-height:46px;padding:4px 14px}body:not(.re) #oT{display:none!important}
+#botoes{transition:opacity .25s}.andando #botoes{opacity:0;pointer-events:none}
+.pisca{animation:pis .7s infinite alternate}@keyframes pis{to{background:var(--amar);color:#1c1600}}
+#peds{position:fixed;right:calc(12px + var(--sr));bottom:calc(10px + var(--sb));display:flex;gap:8px;align-items:flex-end;touch-action:none}
+.pd{width:clamp(70px,9.7vw,92px);height:clamp(116px,calc(42*var(--vh)),190px);border-radius:14px;border:2px solid rgba(255,255,255,.28);background:linear-gradient(to top,rgba(255,199,44,.92) calc(var(--f,0)*100%),rgba(16,22,19,.62) 0);display:grid;place-items:end center;padding-bottom:10px;font-size:13px;font-weight:700;user-select:none;-webkit-user-select:none;text-shadow:0 1px 3px #000}#pFr{height:clamp(100px,calc(36*var(--vh)),165px);background:linear-gradient(to top,rgba(214,40,45,.92) calc(var(--f,0)*100%),rgba(16,22,19,.62) 0)}
+#bEmb{position:relative;width:167px;min-height:58px;align-content:center;gap:2px;overflow:hidden}#bEmb b{font-size:14px}#bEmb span{font-size:11.5px;font-weight:600;line-height:1.15}#bEmb i{position:absolute;left:0;bottom:0;height:6px;width:calc(var(--e,0)*100%);background:var(--amar)}#bEmb.on{background:#b07b00}
+.so-toque{display:none!important}
+@media(pointer:coarse){.so-toque{display:grid!important}.auto .man,.assist .man{display:none!important}.fil.so-toque,#peds{display:flex!important}#cx,#fr{right:calc(24px + 2*clamp(70px,9.7vw,92px) + 14px + var(--sr))}.so-tec{display:none!important}#vel{bottom:calc(6px + var(--sb))}}
+#pausa,#fim{background:rgba(0,40,25,.72);z-index:5;justify-items:center}
+#fim .placa{width:min(620px,100%)}#fim.nao .placa{background:var(--verm)}#fim.nao .acao{background:#fff}
+.pt{display:flex;align-items:baseline;gap:12px;margin:6px 0 4px}#rP{font-size:62px;font-weight:800;line-height:1}
+#rL{list-style:none;padding:0;margin:14px 0 0}#rL li{display:grid;grid-template-columns:1fr auto;gap:0 14px;border-top:2px solid rgba(255,255,255,.35);padding:9px 0}#rL span{font-weight:800;font-size:20px}#rL p{grid-column:1/-1;margin:0;font-size:15px}
+.lig{min-height:44px;text-decoration:underline;font-weight:600;width:100%}
+@media(max-width:600px){.placa>div{padding:16px 15px}.par{grid-template-columns:1fr}.tela{align-items:end}#ins{max-width:58vw}#insT{font-size:15.5px}#dica{margin-top:104px;width:max-content;max-width:88vw;font-size:15px}#pts span{display:none}}
+@media(max-height:480px){#menu{align-items:start}#menu .placa{width:min(780px,100%)}#menu .rot{grid-template-columns:repeat(3,1fr)}#menu .rot button{padding:8px 10px}#menu .rot span{font-size:13px;line-height:1.25}#menu h1{font-size:26px}#menu h2{font-size:15px;margin:8px 0 5px}#menu .placa>div{padding:12px 16px}#menu p{margin-bottom:4px}#menu .acao{min-height:46px;margin-top:8px}#menu .min{margin-top:8px;font-size:13px}#ins{padding:5px 10px}#insT{font-size:15px}#seta{width:24px;height:24px}#dica{margin-top:70px;font-size:14.5px;padding:5px 12px}.bt{min-width:46px;min-height:42px}.fil{gap:5px}#vel{transform:translateX(-50%) scale(.86);transform-origin:bottom}}
+.dois{display:grid;grid-template-columns:1fr 1fr;gap:10px}.aulab{background:#fff;color:var(--verde)}.aulab:hover{background:#e6f3ec}@media(max-width:560px){.dois{grid-template-columns:1fr;gap:0}}
+body.emaula #hud{display:none!important}#aula[hidden]{display:none}#aula{position:fixed;inset:0;z-index:6;pointer-events:none}#aula button,#aulaB,#aulaL{pointer-events:auto}#aula .bt{touch-action:manipulation;border:0;color:#fff}
+#aulaH{position:absolute;top:max(10px,var(--st));left:max(12px,var(--sl));right:max(12px,var(--sr));display:flex;gap:8px;align-items:flex-start}#aulaC{margin-right:auto;background:var(--verde);border:2px solid #fff;border-radius:9px;padding:7px 14px;font-weight:800;font-size:18px;line-height:1.2}#aulaH .bt{padding:4px 14px;min-height:44px}
+#aulaE{position:absolute;left:0;right:0;bottom:0;padding:26px max(14px,var(--sr)) max(10px,var(--sb)) max(14px,var(--sl));background:linear-gradient(transparent,rgba(4,16,10,.82) 45%)}#aulaS{margin:0 auto 10px;max-width:860px;text-align:center;font-weight:700;font-size:23px;line-height:1.28;text-shadow:0 1px 4px #000;text-wrap:balance}
+#aulaK{display:flex;align-items:center;gap:7px;max-width:1000px;margin:0 auto}#aulaK .bt{flex:none}#aulaG{background:var(--amar)!important;color:#1c1600!important;min-width:60px!important}#aulaG .pa,#aulaG.tocando .pl{display:none}#aulaG.tocando .pa{display:block}
+#aulaB{flex:1;height:44px;position:relative;touch-action:none;cursor:pointer;margin:0 6px}#aulaB:before{content:"";position:absolute;left:0;right:0;top:19px;height:6px;border-radius:3px;background:rgba(255,255,255,.35)}#aulaP{position:absolute;left:0;top:19px;height:6px;border-radius:3px;background:var(--amar)}#aulaB i{position:absolute;top:16px;width:2px;height:12px;background:#fff}#aulaT{font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+#aulaL{position:absolute;top:64px;right:max(12px,var(--sr));width:min(350px,80vw);max-height:calc(100% - 80px);overflow:auto;background:rgba(8,28,18,.96);border-radius:12px;padding:6px;z-index:2}#aulaL[hidden]{display:none}#aulaL button{display:flex;gap:10px;width:100%;text-align:left;min-height:44px;align-items:center;padding:6px 10px;border-radius:8px;color:#fff;font-size:16px;font-weight:600}#aulaL i{font-style:normal;color:var(--amar);min-width:22px;text-align:right}#aulaL button[aria-current=true]{background:var(--verde)}
+#aulaF{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);width:min(340px,86vw);background:var(--verde);border:3px solid #fff;border-radius:14px;padding:16px;text-align:center}#aulaF[hidden]{display:none}#aulaF p{margin:0;font-size:24px;font-weight:800}#aulaF .lig{color:#fff}
+#aulaV0{position:absolute;inset:0;background:#07140d;opacity:0}#aulaO b{position:absolute;left:0;top:0;background:#fff;color:var(--tinta);border-radius:7px;padding:3px 9px;font-size:15px;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.4)}#aulaO b:after{content:"";position:absolute;left:50%;bottom:-6px;margin-left:-6px;border:6px solid transparent;border-top-color:#fff;border-bottom:0}
+@media(max-height:480px){#aulaO b{font-size:12.5px;padding:2px 7px}#aulaC{font-size:15px;padding:5px 11px}#aulaS{font-size:18px;margin-bottom:5px;max-width:720px}#aulaE{padding-top:18px}#aulaL{top:58px;max-height:calc(100% - 64px)}}
+</style></head><body>
+<div id="mede" aria-hidden="true"></div><canvas id="tela3d" aria-label="Vista do banco do motorista"></canvas>
+<div id="carrega"><span id="carga">Carregando o mapa</span></div>
+
+
+
+
+<main id="menu" class="tela" hidden><div class="placa"><div>
+<h1>Simulador Maraponga</h1>
+<p>Dirija o percurso da prova prática de carro, com o celular deitado.</p>
+<div class="rot">
+<button data-g="rota" data-v="A"><i></i><b>Percurso do Detran</b><span>Circuito do pátio, com ordens que mudam a cada vez</span></button>
+<button data-g="rota" data-v="B"><i></i><b>Ruas em volta</b><span>Treino extra no trânsito, com avenida e ciclista</span></button>
+<button data-g="rota" data-v="V"><i></i><b>Só o final</b><span>Faixa, PARE e estacionamento</span></button>
+</div>
+<div class="modo"><div class="seg"><button data-g="modo" data-v="treino">Treino</button><button data-g="modo" data-v="prova">Prova</button></div><p class="min">No treino, o caminho, as dicas e as faltas aparecem na hora. Na prova, você só recebe a ordem do examinador e vê o resultado no fim. Para encerrar, estacione, puxe o freio de mão e desligue o motor.</p></div>
+<details id="mais"><summary>Mais opções</summary>
+<h2>Ordens do examinador no pátio</h2><div class="seg"><button data-g="traj" data-v="sorteio">Sortear</button><button data-g="traj" data-v="curto">Sem linha férrea</button><button data-g="traj" data-v="trem">Com linha férrea</button><button data-g="traj" data-v="reto">Reto no semáforo</button></div>
+<h2>Câmbio</h2><div class="rot"><button data-g="cambio" data-v="auto"><i></i><b>Automático</b><span>Só acelerar, frear e escolher frente ou ré</span></button><button data-g="cambio" data-v="assist"><i></i><b>Manual</b><span>Deslize a alavanca para trocar. A embreagem trabalha sozinha</span></button><button data-g="cambio" data-v="manual"><i></i><b>Manual com embreagem</b><span>Um toque pisa, outro solta devagar. O motor pode morrer</span></button></div>
+<div class="par"><div><h2>Linha do caminho no chão</h2><div class="seg"><button data-g="linha" data-v="sim">Ligada</button><button data-g="linha" data-v="nao">Desligada</button></div></div>
+<div><h2>Mapa pequeno</h2><div class="seg"><button data-g="mapa" data-v="sim">Ligado</button><button data-g="mapa" data-v="nao">Desligado</button></div></div>
+<div class="so-toque" style="display:none"><h2>Volante no toque</h2><div class="seg"><button data-g="volante" data-v="leve">Leve</button><button data-g="volante" data-v="normal">Normal</button><button data-g="volante" data-v="firme">Firme</button></div></div>
+<div><h2>Aviso acima de 20 km/h</h2><div class="seg"><button data-g="vinte" data-v="nao">Desligado</button><button data-g="vinte" data-v="sim">Ligado</button></div></div></div>
+<p class="min">A linha e o mapa só aparecem no treino. A placa do pátio é de 40 km/h; o aviso de 20 serve para quem treina com instrutor que pede esse limite, e não tira ponto.</p>
+</details>
+<div class="dois"><button class="acao" id="ir">Entrar no carro</button><button class="acao aulab" id="assistir">▶ Assistir à aula</button></div>
+<p class="min so-toque" style="display:none">Polegar esquerdo: arraste um pouco para os lados, ou gire o dedo em volta do volante, e solte para ele voltar ao centro. Polegar direito: deslize entre freio e acelerador sem levantar o dedo. Quanto mais alto no pedal, mais forte. No câmbio manual, deslize a alavanca para cima ou para baixo para trocar a marcha. Para olhar em volta, arraste a imagem para os lados.</p>
+<details class="so-tec"><summary>Teclas</summary><div class="tc">
+<span><kbd>W</kbd> <kbd>S</kbd></span><span>acelerador e freio</span><span><kbd>A</kbd> <kbd>D</kbd></span><span>volante (as setas do teclado também servem)</span>
+<span><kbd>Shift</kbd></span><span>embreagem: segure para pisar, solte para ela voltar devagar</span><span><kbd>R</kbd> <kbd>F</kbd></span><span>sobe e desce marcha</span>
+<span><kbd>Q</kbd> <kbd>E</kbd></span><span>seta esquerda e direita</span><span><kbd>B</kbd> <kbd>I</kbd></span><span>cinto e motor</span><span><kbd>Espaço</kbd></span><span>freio de mão</span>
+<span><kbd>Z</kbd> <kbd>X</kbd> <kbd>C</kbd></span><span>olhar para a esquerda, direita e trás</span><span><kbd>P</kbd></span><span>pausa</span></div></details>
+<details><summary>Regras da prova e o que é aproximado</summary><ul>
+<li>Passa quem termina com até 10 pontos. Falta leve vale 1, média 2, grave 4 e gravíssima 6.</li>
+<li>A baliza saiu da prova no Ceará em 09/02/2026. No fim do percurso, o candidato estaciona, de frente ou de ré, com quantos ajustes precisar. Para encerrar, puxe o freio de mão e desligue o motor. Na Prova a vaga não é indicada: serve qualquer vaga livre do lado pedido.</li>
+<li>O câmbio automático serve para treinar percurso, setas e paradas. Para treinar marcha e embreagem, escolha o manual.</li>
+<li>Deixar o carro morrer não conta ponto.</li>
+<li>As medidas das vias vêm do OpenStreetMap (base de 16/12/2026) e foram conferidas com imagem de satélite de 08/11/2026. A organização do pátio (sentidos, PARE, faixas, semáforo, passagem de nível, trecho interditado e estacionamento) segue a maquete do Sindcfcs-CE mostrada por um instrutor em vídeo.</li>
+<li>O relevo vem de perfis de elevação medidos em 31/12/2026: o terreno sobe uns 5 metros do lago até a avenida, mas a pista da prova é quase plana. Um texto antigo cita uma ladeira no percurso. Ela não foi localizada.</li>
+<li>Lago, matas, depósito de veículos, coberturas, caixas d'água, muro e pista de motos foram desenhados à mão, no lugar em que aparecem na imagem de 08/11/2026. A altura das peças, os postes e a quantidade exata de veículos são aproximados.</li>
+<li>Na área da prova, as árvores foram marcadas uma a uma nessa imagem. Fora dela, vêm da altura de copas medida por satélite em 08/08/2019, completada em posição aproximada.</li>
+<li>As espécies (mangueira, castanhola, cajueiro, carnaúba, coqueiro, oiti) são as registradas na Lagoa da Maraponga, ao lado. Qual espécie fica em cada ponto não foi confirmado.</li>
+<li>O pátio tem cerca de 2,5 km de vias no mapa. O percurso da prova usa perto de 1,1 km. O resto é trecho fechado, pistas de moto, ramais e a área dos prédios.</li>
+<li>Larguras, número de vagas, tempo do semáforo e a vez dos pedestres nele, fachadas e trânsito são simulados. O roteiro não é oficial. Confirme o trajeto atual com o Detran-CE ou a autoescola.</li>
+<li>"Reto no semáforo" aparece nas setas da maquete, mas o instrutor não descreve esse caminho. A faixa certa vem das setas pintadas no chão: reto pela direita, conversão à esquerda pela esquerda. Quem segue reto pela esquerda recebe aviso no Treino, sem perder ponto, porque a pontuação desse caso não foi confirmada.</li>
+<li>Contar 3 segundos na parada é orientação do instrutor. A regra pede parada total.</li>
+<li>O manual nacional de 2026 pede a prova em via pública e não permite cruzar linha férrea no trajeto, então a passagem de nível pode mudar.</li>
+<li>O simulador confere 18 faltas das fichas oficiais e do CTB. O examinador avalia outras.</li></ul>
+<p>Fontes: <a href="https://www.gov.br/transportes/pt-br/assuntos/noticias/2026/02/senatran-publica-manual-que-adequa-exame-de-direcao-veicular-a-realidade-do-transito-brasileiro">Manual Brasileiro de Exames de Direção Veicular, Senatran, jan/2026</a>; Resolução Contran 1.020/2025; <a href="https://portalm1.com.br/ultimas-noticias/ceara/baliza-detran-cnh/">fim da baliza no Ceará</a>; mapa © colaboradores do <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, via Overture Maps; altura das copas: Meta e World Resources Institute; vegetação: Copernicus Sentinel-2 e ESA WorldCover 2021; espécies: <a href="https://periodicos.ufpe.br/revistas/rbgfe/article/view/249398">Mendes, Lucena e Sampaio (2021)</a>; texturas, céu e parte das árvores: Poly Haven (CC0).</p></details>
+<p class="min">Projeto independente de treino, sem vínculo com o Detran-CE. Não substitui aula prática. <span id="versao">Versão 12, de 31/12/2026.</span></p>
+</div></div></main>
+
+<div id="aula" hidden><div id="aulaV0"></div><div id="aulaO" hidden></div><div id="aulaH"><div id="aulaC"></div><button class="bt" id="aulaM">Seções</button><button class="bt" id="aulaX">Fechar</button></div>
+<div id="aulaL" hidden></div>
+<div id="aulaF" hidden><p>Fim da aula</p><button class="acao" id="aulaD">Ir para o treino</button><button class="lig" id="aulaR">Ver de novo</button></div>
+<div id="aulaE"><p id="aulaS" role="status"></p><div id="aulaK"><button class="bt" id="aulaA" aria-label="Seção anterior"><svg viewBox="0 0 24 24"><path d="M5 4h3v16H5zM20 4v16L9 12z"/></svg></button><button class="bt" id="aulaV" aria-label="Voltar 10 segundos">−10 s</button><button class="bt" id="aulaG" aria-label="Pausar"><svg class="pl" viewBox="0 0 24 24"><path d="M6 3l15 9-15 9z"/></svg><svg class="pa" viewBox="0 0 24 24"><path d="M5 3h5v18H5zM14 3h5v18h-5z"/></svg></button><button class="bt" id="aulaZ" aria-label="Avançar 10 segundos">+10 s</button><button class="bt" id="aulaN" aria-label="Próxima seção"><svg viewBox="0 0 24 24"><path d="M16 4h3v16h-3zM4 4l11 8L4 20z"/></svg></button><div id="aulaB"><div id="aulaP"></div></div><span id="aulaT"></span></div></div></div>
+<div id="hud">
+<div id="ins" role="status"><svg id="seta" class="reto" viewBox="0 0 32 32" aria-hidden="true"><path class="r" d="M16 28V5M7 14l9-9 9 9"/><path class="d" d="M7 28V17q0-6 6-6h13M18 3l8 8-8 8"/><path class="e" d="M25 28V17q0-6-6-6H6M14 3l-8 8 8 8"/><path class="m" d="M23 28V20L10 13V5M4 11l6-7 6 7"/></svg><div><b id="insD"></b><span id="insT"></span></div><div id="prox" hidden><svg id="seta2" viewBox="0 0 32 32" aria-hidden="true"><path class="r" d="M16 28V5M7 14l9-9 9 9"/><path class="d" d="M7 28V17q0-6 6-6h13M18 3l8 8-8 8"/><path class="e" d="M25 28V17q0-6-6-6H6M14 3l-8 8 8 8"/></svg><span id="proxT"></span></div></div>
+<canvas id="mini" width="220" height="220" aria-label="Mapa do caminho"></canvas>
+<div id="dica" hidden></div>
+<div id="aviso" role="alert" hidden><div id="avT"></div><div id="avX"></div></div>
+<div id="pl"><div id="pts"><span>Pontos</span><b id="faltas">0</b><span>de 10</span></div><button id="bP" aria-label="Pausar"><svg width="20" height="20" viewBox="0 0 20 20" fill="#fff"><path d="M4 3h4v14H4zM12 3h4v14h-4z"/></svg></button></div>
+<div id="gira">Deite o celular para dirigir melhor</div>
+<button id="volta" hidden>Voltar ao trajeto</button>
+<div id="zonaV" class="so-toque" aria-label="Volante: arraste para os lados"></div>
+<svg id="vol" class="so-toque" viewBox="-50 -50 100 100" aria-hidden="true"><circle r="43" fill="rgba(16,22,19,.30)" stroke="#16191b" stroke-width="11"/><circle r="43" fill="none" stroke="#6b7478" stroke-width="1.5"/><path d="M-40 0H40M0 0V40" stroke="#16191b" stroke-width="10"/><circle r="14" fill="#24292c"/><path d="M-5-43H5" stroke="#ff4a2e" stroke-width="9"/></svg>
+<div class="fil" id="botoes"><button class="bt" id="bC" data-a="cinto">Cinto</button><button class="bt" id="bM" data-a="motor">Motor</button><button class="bt" id="bF" data-a="freio">Freio<br>de mão</button></div>
+<div id="meio"><div id="setas"><button class="bt" id="bE" data-a="setaE" aria-label="Seta esquerda"><svg viewBox="0 0 24 24"><path d="M2 12 12 3v5h10v8H12v5z"/></svg></button><button class="bt" id="bD" data-a="setaD" aria-label="Seta direita"><svg viewBox="0 0 24 24"><path d="M22 12 12 3v5H2v8h10v5z"/></svg></button></div><button class="bt man so-toque" id="bEmb"><b>Embreagem</b><span id="embTx">tocar para pisar</span><i></i></button></div>
+<div id="cx" role="group" aria-label="Alavanca de marcha: deslize para cima ou para baixo"><svg id="cUp" viewBox="0 0 24 24"><path d="M12 6 4 15h16z"/></svg><div id="mar2">N</div><svg id="cDn" viewBox="0 0 24 24"><path d="M12 18 4 9h16z"/></svg></div>
+<div id="fr"><button id="bFrente" data-a="frente"><b>D</b>Frente</button><button id="bRe" data-a="re"><b>R</b>Ré</button></div>
+<button class="bt so-toque" id="oT">Olhar<br>para trás</button>
+<div id="peds" class="so-toque"><div class="pd" id="pFr">Freio</div><div class="pd" id="pAc">Acelerar</div></div>
+<div id="vel"><span id="mar">N</span><span id="kmh">0</span><small>km/h</small><span id="lim">30</span><span id="embW" class="man">embreagem<span id="emb"><span id="emN" style="display:block"></span></span></span></div>
+</div>
+
+<div id="pausa" class="tela" hidden><div class="placa"><div><h1>Pausa</h1><button class="acao" id="segue">Continuar</button><div class="par" style="margin-top:14px"><button class="bt" id="b_som">Som</button><button class="bt" id="b_voz">Voz do examinador</button></div><div class="so-toque" style="display:none;margin-top:12px"><h2>Volante no toque</h2><div class="seg"><button data-g="volante" data-v="leve">Leve</button><button data-g="volante" data-v="normal">Normal</button><button data-g="volante" data-v="firme">Firme</button></div></div><button class="lig" id="sai">Sair para o menu</button></div></div></div>
+<div id="fim" class="tela" hidden><div class="placa"><div><h1 id="rT"></h1><div class="pt"><span id="rP">0</span><span id="rX"></span></div><ul id="rL"></ul><button class="acao" id="deNovo">Fazer de novo</button><button class="lig" id="aoMenu">Voltar ao menu</button></div></div></div>
+<style>
+#gira{display:none}#menu #ir{position:sticky;bottom:0;z-index:2;box-shadow:0 0 0 6px var(--verde),0 -14px 18px 4px var(--verde)}
+@media(pointer:coarse) and (orientation:landscape){#vel{top:calc(8px + var(--st));bottom:auto;transform:translateX(-50%)}#dica{margin-top:58px;max-width:46vw}
+#meio{left:calc(28px + clamp(112px,calc(36*var(--vh)),170px) + var(--sl));transform:none;justify-items:start;max-width:176px;gap:5px}#meio .bt{min-width:52px;min-height:42px;font-size:12px;padding:3px 4px}#meio #setas .bt{min-width:78px;min-height:56px;border-radius:0}#setas{gap:0;border-radius:16px;overflow:hidden;border:2px solid rgba(255,255,255,.28)}#setas .bt+.bt{border-left:2px solid rgba(255,255,255,.25)}#botoes{top:calc(62px + var(--st))}#botoes .bt{min-width:54px;min-height:42px;font-size:12px}#meio .fil{gap:5px;flex-wrap:nowrap}#ins{max-width:31vw}#insT{font-size:14px}#embW{display:none!important}
+#aviso{top:calc(56px + var(--st));transform:translateX(-50%);width:min(400px,46vw);padding:7px 13px}#aviso.falta{border-width:2px}#avT{font-size:15.5px}#avX{font-size:13px;line-height:1.3}#aviso:not([hidden])~#pl{z-index:1}#dica{margin-top:46px}.comaviso #dica{display:none}#pl>*{min-height:40px;padding:2px 9px}#pts span:first-child{display:none}}
+@media(pointer:coarse) and (orientation:portrait){#meio{bottom:calc(250px + var(--sb))}#cx,#fr{right:12px;bottom:345px}#vel{bottom:auto;top:120px}.jogo #gira{display:block;position:fixed;left:50%;top:44%;transform:translate(-50%,-50%);background:var(--amar);color:#1c1600;font-weight:700;border-radius:10px;padding:10px 16px;z-index:4;width:max-content;max-width:86vw;text-align:center}}
+@media(pointer:coarse) and (orientation:landscape){.auto #setas,.assist #setas{flex-direction:column-reverse}.auto #setas .bt+.bt,.assist #setas .bt+.bt{border-left:0;border-bottom:2px solid rgba(255,255,255,.25)}.auto #setas .bt,.assist #setas .bt{min-width:74px!important;min-height:clamp(46px,calc(14.5*var(--vh)),62px)!important}}
+@media(pointer:coarse){:where(.b330) #botoes{top:58px!important}:where(.b330) #zonaV{height:calc(62*var(--vh))}:where(.b330) #vol{width:min(calc(36*var(--vh)),112px)}:where(.b330) #meio{left:calc(28px + min(calc(36*var(--vh)),112px) + var(--sl))}:where(.b330) #cx,:where(.b330) .pd{height:calc(40*var(--vh))}:where(.b330) #pFr{height:calc(35*var(--vh))}:where(.b330) #mar2{width:46px;height:46px;font-size:20px}:where(.b330) #fr button{height:48px}:where(.b330) #dica{margin-top:54px!important;font-size:13.5px}:where(.b330) #ins{max-width:33vw!important}}
+#b_som,#b_voz{min-height:46px}#b_som[aria-pressed=true],#b_voz[aria-pressed=true]{background:#fff;color:var(--tinta)}
+
+/* menu curto */
+.modo{display:grid;grid-template-columns:minmax(180px,.8fr) 1.4fr;gap:6px 16px;align-items:center;margin-top:12px}.modo .min{margin:0}
+@media(max-width:600px){.modo{grid-template-columns:1fr}}
+/* caminho */
+#ins{grid-template-columns:auto 1fr;width:max-content;min-width:190px}#ins>div:nth-child(2){display:grid;gap:1px}
+#seta{width:46px;height:46px;grid-row:auto}#seta path{stroke-width:5.5}#insD{font-size:27px;font-weight:800;line-height:1;color:#fff;font-variant-numeric:tabular-nums}#insT{font-size:16px;line-height:1.15}
+#prox{grid-column:1/-1;display:flex;align-items:center;gap:7px;border-top:1.5px solid rgba(255,255,255,.4);margin-top:6px;padding-top:5px;font-size:14px;color:#d8eee2}#seta2{width:19px;height:19px;flex:none}#seta2 path{display:none;fill:none;stroke:#d8eee2;stroke-width:5;stroke-linecap:round;stroke-linejoin:round}#seta2.reto .r,#seta2.dir .d,#seta2.esq .e{display:block}
+.prova #insD,.prova #prox{display:none!important}
+#mini{position:fixed;right:calc(12px + var(--sr));top:calc(66px + var(--st));width:clamp(84px,calc(25*var(--vh)),150px);height:clamp(84px,calc(25*var(--vh)),150px);border-radius:14px;border:2px solid rgba(255,255,255,.75);pointer-events:none;opacity:.93}.prova #mini,.semmapa #mini{display:none}
+#vel>*:not(#embW){display:none!important}#vel{background:none}.manual #vel{background:rgba(16,22,19,.8)}
+@media(pointer:coarse) and (orientation:landscape){#ins{max-width:33vw;padding:5px 11px 5px 8px;min-width:0}#insT{font-size:14.5px!important}#insD{font-size:25px}#seta{width:42px!important;height:42px!important}#prox{font-size:13px;margin-top:4px;padding-top:3px}#prox svg{width:16px;height:16px}
+#vel{display:none!important}#dica{margin-top:0;top:calc(10px + var(--st));left:calc(35vw + 6px + var(--sl));transform:none;max-width:26vw;font-size:14px;padding:5px 11px}
+#botoes{top:calc(104px + var(--st));gap:7px}#mini{top:calc(56px + var(--st))}
+.pd,#pFr{height:clamp(96px,calc(35.5*var(--vh)),170px)}.pd{width:clamp(74px,10vw,96px)}
+#vol{width:clamp(116px,calc(38*var(--vh)),176px)}#zonaV{width:38vw}#meio{left:calc(24px + clamp(116px,calc(38*var(--vh)),176px) + var(--sl))}
+.auto #setas,.assist #setas,#setas{flex-direction:column!important;gap:12px;border:0;border-radius:0;overflow:visible}#setas .bt,.auto #setas .bt,.assist #setas .bt{min-width:80px!important;min-height:clamp(50px,calc(15.5*var(--vh)),66px)!important;border-radius:14px!important;border:2px solid rgba(255,255,255,.3)!important}#setas .bt svg{width:32px;height:32px}
+.andando.auto #fr{opacity:0;pointer-events:none}#fr{transition:opacity .25s;overflow:visible;border:0;background:none;gap:10px}#fr button{border-radius:14px;border:2px solid rgba(255,255,255,.3)!important;width:70px}}
+@media(pointer:coarse){:where(.b330) #botoes{top:92px!important}:where(.b330) #mini{width:74px;height:74px}:where(.b330) #setas .bt,:where(.b330) .auto #setas .bt,:where(.b330) .assist #setas .bt{min-height:42px!important}:where(.b330) #setas{gap:8px}:where(.b330) .pd,:where(.b330) #pFr{height:calc(34*var(--vh))}:where(.b330) #vol{width:min(calc(38*var(--vh)),112px)}:where(.b330) #meio{left:calc(22px + min(calc(38*var(--vh)),112px) + var(--sl))}:where(.b330) #dica{margin-top:0!important}:where(.b330) #insD{font-size:21px}:where(.b330) #seta{width:34px!important;height:34px!important}}
+@media(pointer:coarse){:where(.b345) #menu .modo .min{display:none}:where(.b345) #menu .placa h1{font-size:24px}:where(.b345) #menu .placa h1+p,:where(.b345) #menu .rot span{display:none}}</style>
+<style>
+/* pausa e menu em tela baixa: os botões ficam sempre à vista */
+@media(pointer:coarse) and (max-height:480px){.tela{padding-top:max(8px,var(--st));padding-bottom:max(8px,var(--sb))}
+#pausa .placa{width:min(640px,100%)}#pausa .placa>div{display:grid;grid-template-columns:1fr 1fr;gap:8px 16px;align-items:end;padding:10px 16px 14px}#pausa h1{font-size:26px;margin:0;align-self:center}#pausa #sai{grid-area:1/2}#pausa #segue{grid-column:1/-1;margin:0;min-height:48px}#pausa .placa>div>div{margin:0!important}#pausa h2{font-size:14px;margin:0 0 4px}
+#menu .dois{position:sticky;bottom:var(--sb);z-index:2;background:var(--verde);padding:6px 0;margin-top:2px}#menu .dois #ir{position:static;box-shadow:none}#menu .dois .acao{margin-top:0}}
+</style>
+<style>
+/* aplicativo: abre pela tela de início, sem barras do navegador; folga em cima porque a borda do iPhone deitado pode não receber o toque */
+@media(display-mode:standalone),(display-mode:fullscreen){html,body{height:100vh}:root{--st:calc(max(env(safe-area-inset-top,0px),12px) + var(--ct,0px))}}
+.instalado{--st:calc(max(env(safe-area-inset-top,0px),12px) + var(--ct,0px))}
+#instala{position:fixed;inset:0;z-index:12;overflow:auto;display:grid;place-items:center;padding:max(12px,var(--st)) max(12px,var(--sr)) max(12px,var(--sb)) max(12px,var(--sl));background:var(--fundo)}#instala h1{font-size:28px}#instala ol{margin:0 0 12px;padding-left:22px;display:grid;gap:8px}
+@media(max-height:480px){#instala .placa>div{padding:10px 18px}#instala h1{font-size:24px}#instala ol{gap:3px;margin-bottom:6px}}
+</style>
+<div id="instala" role="dialog" aria-label="Instalar no celular" hidden><div class="placa"><div>
+<h1>Instale no celular</h1>
+<ol id="insIOS"><li>No Safari, toque em <b>Compartilhar</b> (se não aparecer, toque antes em <b>•••</b>).</li><li>Toque em <b>Adicionar à Tela de Início</b> e depois em <b>Adicionar</b>.</li><li>Feche o Safari, abra pelo ícone <b>Maraponga</b> e deite o celular.</li></ol>
+<ol id="insAnd"><li>Abra o menu do navegador e toque em <b>Instalar aplicativo</b> ou <b>Adicionar à tela inicial</b>.</li><li>Abra pelo ícone <b>Maraponga</b> e deite o celular.</li></ol>
+<button class="acao" id="insSim" hidden>Instalar</button><button class="lig" id="insNao">Jogar sem instalar</button>
+</div></div></div>
+<script src="three.min.js"></script>
+<script src="mundo.js"></script>
+<script src="real.js"></script>
+<script src="lugar.js"></script>
+<script src="voz.js"></script>
+<script src="jogo.js"></script><script src="aula-voz.js"></script><script src="aula-roteiro.js"></script><script src="aula.js"></script>
+<script src="instala.js"></script></body></html>
