@@ -131,7 +131,7 @@ function podeAtravessar(p) {
 }
 function pessoas(dt) {
   for (const p of peds) {
-    const c = p.c, d = p.s - (P.s + 2); if (p.f === 0 && (p.conf.length ? podeAtravessar(p) : d < 34 && d > 9)) p.f = 1;
+    if (p.ss.length && P.s > p.s + 9) { p.s = p.ss.shift(); p.jul = 0; p.fav = 0; } const c = p.c, d = p.s - (P.s + 2); if (p.f === 0 && (p.conf.length ? podeAtravessar(p) : d < 34 && d > 9)) p.f = 1;
     if (p.f === 1) { p.o += p.dir * 1.25 * dt; if (Math.abs(p.o) > c[4] / 2 + (p.conf.length ? 1.3 : 2.6) && Math.sign(p.o) === p.dir) { p.f = 2; p.t = 0; } } else if (p.f === 2 && p.conf.length) { p.t += dt; if (p.t > 16) { p.f = 0; p.dir *= -1; } }
     p.x = c[0] - c[3] * p.o; p.z = c[1] + c[2] * p.o; p.h = Math.atan2(-c[3] * p.dir, -c[2] * p.dir); p.v = p.f === 1 ? 1.25 : 0;  p.na = Math.abs(p.o) < c[4] / 2 + .2; p.k.position.set(p.x, W.altura(p.x, p.z) + (p.na ? 0 : .13) + (p.f === 1 ? Math.abs(Math.cos(T * 5.6)) * .025 : 0), p.z); p.k.rotation.set(0, -p.h, 0); p.k.geometry = p.passos[p.f === 1 ? 1 + Math.floor(T * 5.6 / 6.2832 * 8) % 8 : 0];
     const dx = p.x - C.x, dz = p.z - C.z, fr = dx * Math.sin(C.h) - dz * Math.cos(C.h), lt = dx * Math.cos(C.h) + dz * Math.sin(C.h); if (Math.abs(fr) < 2.15 && Math.abs(lt) < 1.05 && Math.abs(C.v) > .4) bateu('Você atingiu um pedestre');
@@ -142,10 +142,19 @@ function pessoas(dt) {
 
 // ---------- prova ----------
 const sorteia = (a) => a[Math.random() * a.length | 0];
+// sorteio do pátio: primeiro o percurso, depois a variação e o fim. Não repete o caminho da vez anterior
+let anterior = ''; const chaveV = v => v.modo + ' ' + v.ent;
+function escolhe() {
+  let V = D.patio.V.filter(v => op.traj === 'sorteio' || op.rota === 'V' || v.modo === op.traj); if (!V.length) V = D.patio.V; const N = V.filter(v => chaveV(v) !== anterior); if (N.length) V = N;
+  const m = sorteia([...new Set(V.map(v => v.modo))]); V = V.filter(v => v.modo === m); const e = sorteia([...new Set(V.map(v => v.ent))]), R = sorteia(V.filter(v => v.ent === e)); anterior = chaveV(R); return R;
+}
+// nome de cada percurso do pátio, para o menu e o resultado
+const NOMEP = { curto: 'Sem linha férrea', trem: 'Com linha férrea', reto: 'Reto no semáforo', voltas: 'Duas voltas', oito: 'Linha férrea duas vezes', liga: 'Pela via de ligação', meio: 'Via do meio ao contrário' };
+const km = m => (m / 1000).toFixed(1).replace('.', ',') + ' km';
 function comecar() {
   for (const p of peds) cena.remove(p.k); if (cicl) cena.remove(cicl.k); for (const o of (P && P.parados) || []) cena.remove(o.k); for (const o of ais) if (o.fila) cena.remove(o.k); ais = ais.filter(o => !o.fila); cicl = null; peds = [];
   // as ordens do examinador mudam a cada partida
-  const rota = op.rota === 'B' ? 'B' : 'A', V = D.patio.V.filter(v => op.traj === 'sorteio' || op.rota === 'V' || v.modo === op.traj), R = rota === 'B' ? D.B : sorteia(V.filter(v => v.modo === sorteia([...new Set(V.map(k => k.modo))]) || V.every(k => k.modo === V[0].modo)).concat(V.length ? [] : D.patio.V)) || V[0], l = rota === 'A' ? new Linha(R.p) : W.B;
+  const rota = op.rota === 'B' ? 'B' : 'A', R = rota === 'B' ? D.B : escolhe(), l = rota === 'A' ? new Linha(R.p) : W.B;
   P = { rota, R, l, s: 0, lat: 0, faltas: [], ev: [], cruz: 0, fora: 0, tFora: 0, tContra: 0, tVel: 0, vel: 0, setaS: 0, setaT: 0, dir: 0, parados: [], ini: false, dica: '', t0: T, ult: 0 };
   const linha = (s) => s;
   for (const [s, i] of R.stops) P.ev.push({ t: 'pare', s, i }); for (const [s, i] of R.sig) P.ev.push({ t: 'sinal', s: s - W.sinais[i].rec, i }); for (const s of R.rail) P.ev.push({ t: 'trem', s: s - 3.2 }); P.faixas = rota === 'A' ? R.cross.map(q => ({ s: q[0], w: D.cross[q[1]][4] })) : [];
@@ -156,7 +165,7 @@ function comecar() {
   R.cross.forEach(([s, i], n) => {
     if (s < ini) return; const c = D.cross[i], anda = c[7] >= 0 && c[7] !== undefined ? c[7] : -1; 
     if (peds.some(p => p.i === i && Math.abs(p.s - s) > 1)) return; if (rota === 'A' && anda < 0 && (c[4] < 7 || Math.random() < .3)) return;
-    const rp = (n + (Math.random() * 5 | 0)) % 5, passos = [-1, 0, 1, 2, 3, 4, 5, 6, 7].map(q => modeloPessoa(...roupa[rp], q, rp % 2 === 1)), k = new THREE.Mesh(passos[0], W.matCor); k.castShadow = alta; cena.add(k); const dir = Math.random() < .5 ? 1 : -1; peds.push({ p: 1, i, c, s, conf: sinaisDa(c, R), f: 0, o: -dir * (c[4] / 2 + 1.3), dir, k, passos });
+    const rp = (n + (Math.random() * 5 | 0)) % 5, passos = [-1, 0, 1, 2, 3, 4, 5, 6, 7].map(q => modeloPessoa(...roupa[rp], q, rp % 2 === 1)), k = new THREE.Mesh(passos[0], W.matCor); k.castShadow = alta; cena.add(k); const dir = Math.random() < .5 ? 1 : -1; peds.push({ p: 1, i, c, s, ss: R.cross.filter(q => q[1] === i && q[0] > s + 1).map(q => q[0]), conf: sinaisDa(c, R), f: 0, o: -dir * (c[4] / 2 + 1.3), dir, k, passos });
   });
   if (rota === 'A') patioVivo(R);
   if (rota === 'B') { cicl = { s: 610, fim: 940, v: 0, x: 0, z: 0, h: 0, p: 1, k: new THREE.Mesh(modeloCiclista(), W.matCor) }; cena.add(cicl.k); const v = W.vagaB; [[v.s - v.meia - 2.3, '#8c9aa3'], [v.s + v.meia + 2.3, '#a8201a'], [v.s + v.meia + 7.4, '#f2f2ef']].forEach(([s, c]) => { const q = l.suave(s, 2.35, 1), k = malhaCarro(c); k.position.set(q.x, W.altura(q.x, q.z), q.z); k.rotation.y = -q.h; P.parados.push({ x: q.x, z: q.z, h: q.h, v: 0, k }); }); }
@@ -208,15 +217,16 @@ function vagaOk() {
 function estacionou() { const g = vagaOk(); if (!g.perto) { if (T - P.ult > 6) { P.ult = T; aviso('Ainda não está na vaga', op.modo === 'treino' ? 'Ligue o motor e leve o carro até a vaga marcada.' : 'Ligue o motor e termine de estacionar.', 'info'); } return; } if (!g.bem) falta(1814); if (g.guia > 1) falta(1813); else if (g.guia > .5) falta(1812); if (P.R.fim !== 'frente' && T - (P.setaDir || -99) > 60) falta(196); encerrar(); }
 const conta = (e, t) => e.tp < 3 ? `Parado: ${Math.floor(e.tp) + 1}` : t;
 // ordem do examinador: sai cedo, com tempo para seta, retrovisor, troca de faixa e curva
+const entrouE = g => P.R.turns.some(t => t[1] < 0 && Math.abs(t[0] - g[0]) < 3), naReta = () => { const g = P.R.seg.filter(q => q[0] <= P.s + .1).pop(); return g[3] !== 'duas' || !entrouE(g) || P.s > g[0] + 16; };
 const troca = (e) => e && e.lado < 0 && P.R.seg.filter(q => q[0] < e.no - 3).pop()[3] === 'duas';
 const textoO = (e, ns) => { const rua = P.rota === 'B' ? P.R.seg.filter(q => q[0] <= e.no + 2).pop()[4] : ''; return e.w[4] || (ns ? 'No semáforo, vire à ' : 'Vire à ') + (e.lado > 0 ? 'direita' : 'esquerda') + (rua ? ', ' + rua : ''); };
-const JUNTAS = { 'No entroncamento, entre à esquerda': 1, 'Pare depois da faixa e entre à esquerda no estacionamento': 9, 'Siga para a saída e vire à direita': 1 };
-function dado(e, t0) { e.dado = 1; e.t0 = t0; e.sd = P.s; const cs = P.ev.filter(k => k.t === 'curva'), i = cs.indexOf(e), n = JUNTAS[e.w && e.w[4]] || 0; for (let k = 1; k <= n; k++) if (cs[i + k]) { cs[i + k].dado = 1; cs[i + k].t0 = t0; } }
+const JUNTAS = { 'No entroncamento, entre à esquerda': 1, 'No entroncamento, entre à direita': 1, 'Pare depois da faixa e entre à esquerda no estacionamento': 9, 'Siga para a saída e vire à direita': 1 };
+function dado(e, t0) { e.dado = 1; e.t0 = t0; e.sd = P.s; const cs = P.ev.filter(k => k.t === 'curva'), i = cs.indexOf(e), n = e.w && e.w[6] === 'vol2E' ? 1 : JUNTAS[e.w && e.w[4]] || 0; if (e.w && e.w[6]) { const k = P.ev.find(q => q.t === 'sinal' && q.s > e.s); if (k) { k.dado = 1; k.t0 = t0; k.sd = P.s; } } for (let k = 1; k <= n; k++) if (cs[i + k]) { cs[i + k].dado = 1; cs[i + k].t0 = t0; } }
 function ordena(fr, fim, v, cur, sin, ns) {
   if (!P.ini || P.des) return;
   if (P.rota === 'B' && !cur && !P.dadoE && P.fim - P.s < Math.max(80, v * 9)) { P.dadoE = 1; fala('estB', 2); } if (fim) return;
   let alvo = cur && (!sin || ns || cur.s < sin.s) ? cur : sin; if (alvo && alvo === sin && sin.dado && cur && cur.no - sin.s < 90 && sin.s - fr < 70) alvo = cur; if (!alvo || alvo.dado) return; const d = (alvo === cur ? cur.no - 6 : sin.s) - fr;
-  if (alvo === cur) { if (cur.w[5]) { if (d < 95) { cur.dado = 1; cur.t0 = T; } return; } if (d > (troca(cur) ? Math.max(205, v * 18) : ns ? Math.max(130, v * 13) : Math.max(100, v * 11))) return; const t = textoO(cur, ns); dado(cur, fala(/estacionamento$/.test(t) ? (P.R.fim === 'frente' ? 'fimF' : 'fimR') : VOZK[t] || t + '.', 2)); }
+  if (alvo === cur) { if (cur.w[5]) { if (d < 95) { cur.dado = 1; cur.t0 = T; } return; } if (d > (troca(cur) ? Math.max(205, v * 18) : ns ? Math.max(130, v * 13) : Math.max(100, v * 11))) return; const t = textoO(cur, ns); dado(cur, fala(/estacionamento$/.test(t) ? (P.R.fim === 'frente' ? 'fimF' : 'fimR') : cur.w[6] || VOZK[t] || t + '.', 2)); }
   else if (d < (P.rota === 'A' ? Math.max(205, v * 18) : Math.max(110, v * 12))) { sin.dado = 1; sin.t0 = fala('semF', 2); sin.sd = P.s; }
 }
 // dica falada: uma por vez, sem atropelar a ordem
@@ -229,10 +239,10 @@ function instrui(fr, fim, v) {
     dica = perto ? 'Puxe o freio de mão e desligue o motor para encerrar.' : P.R.fim === 'frente' ? 'A vaga verde está logo à frente. Entre devagar e centralize.' : P.R.fim === 're' ? 'Seta para a direita. Passe da vaga verde, puxe para a esquerda e entre de ré.' : 'Seta para a direita. Pode ir de frente ou de ré e ajustar quantas vezes quiser.'; if (perto && g.bem) diz(P, 'enc', 'encerra'); else if (P.R.fim === 'frente') diz(P, 'est', 'vagaF'); else if (P.R.fim === 're') diz(P, 'est', 'vagaR');
   } else if (vale) {
     d = Math.max(0, cur.no - 6 - fr); ic = cur.lado; t = textoO(cur, ns); if (cur.w[5]) { if (op.modo === 'treino') { dica = 'Aqui o examinador pode não falar nada. Em frente é contramão: vire à direita.'; diz(cur, 'mudo', 'mudo'); } }
-    if (troca(cur) && P.lat > -.4 && d < 165 && d > 12 && cedo(cur)) { muda = 1; dica = C.seta !== -1 ? 'Ligue a seta para a esquerda: você vai mudar de faixa.' : P.R.seg.filter(q => q[0] <= P.s + .1).pop()[3] === 'duas' ? 'Olhe o retrovisor. Se estiver livre, passe para a faixa da esquerda.' : 'Seta ligada. Quando a rua abrir em duas faixas, passe para a da esquerda.'; diz(cur, 'muda', 'muda'); }
+    if (troca(cur) && naReta() && P.lat > -.4 && d < 165 && d > 12 && cedo(cur)) { muda = 1; dica = C.seta !== -1 ? 'Ligue a seta para a esquerda: você vai mudar de faixa.' : P.R.seg.filter(q => q[0] <= P.s + .1).pop()[3] === 'duas' ? 'Olhe o retrovisor. Se estiver livre, passe para a faixa da esquerda.' : 'Seta ligada. Quando a rua abrir em duas faixas, passe para a da esquerda.'; diz(cur, 'muda', 'muda'); }
     else if (C.seta !== ic && d < Math.max(75, v * 8) && cedo(cur)) { dica = `Ligue a seta para a ${ic > 0 ? 'direita' : 'esquerda'}.`; if (!cur.w[5] && d > 14) diz(cur, 'seta', ic > 0 ? 'setaD' : 'setaE'); }
     else if (C.seta === ic && d < Math.max(24, v * 3.4) && d > 3 && v > 1 && !(pr && pr.esp) && (!pr || pr.s > cur.no || (pr.t === 'sinal' && W.estado(pr.i, T) === 'g'))) diz(cur, 'vira', ic > 0 ? 'viraD' : 'viraE');
-  } else if (sin && sin.dado) { t = 'No semáforo, siga em frente'; d = Math.max(0, sin.s - fr); const g = P.R.seg.filter(q => q[0] <= P.s + .1).pop(); if (g[3] === 'duas' && cedo(sin)) { dica = P.lat < -.4 ? 'Volte para a faixa da direita: a da esquerda só vira à esquerda.' : 'Para seguir em frente, fique na faixa da direita.'; diz(sin, 'reto', 'reto'); } } else t = 'Siga em frente';
+  } else if (sin && sin.dado) { t = 'No semáforo, siga em frente'; d = Math.max(0, sin.s - fr); const g = P.R.seg.filter(q => q[0] <= P.s + .1).pop(); if (g[3] === 'duas' && cedo(sin) && naReta()) { dica = P.lat < -.4 ? 'Volte para a faixa da direita: a da esquerda só vira à esquerda.' : 'Para seguir em frente, fique na faixa da direita.'; diz(sin, 'reto', 'reto'); } } else t = 'Siga em frente';
   const alvoN = vale ? cs[1] : cs[0]; let px2 = null; if (!fim) { if (alvoN) px2 = [alvoN.lado, (vale ? 'Depois: ' : 'Em ' + Math.round((alvoN.no - fr) / 10) * 10 + ' m: ') + (alvoN.lado > 0 ? 'direita' : 'esquerda')]; else px2 = [0, 'Depois: estacionar']; }
   // parada, trilho, semáforo e faixa: avisa com espaço para frear com calma
   if (!fim && pr && op.modo === 'treino') {
@@ -253,7 +263,7 @@ function instrui(fr, fim, v) {
 }
 function encerrar(motivo) {
   estado = 'fim'; document.body.className = ''; som.para(); voz.para(); const n = pontos(), ok = !motivo && n <= 10; fala(ok ? 'passou' : 'nao', 2); $('fim').hidden = false; $('fim').className = 'tela ' + (ok ? 'ok' : 'nao'); $('rT').textContent = motivo ? 'Prova interrompida' : ok ? 'Passou na prova' : 'Não passou desta vez'; $('rP').textContent = n; $('rX').textContent = motivo ? motivo + '. Situação de risco interrompe o exame, sem nota.' : ok ? (n ? 'Dentro do limite de 10 pontos.' : 'Nenhuma falta. Percurso limpo.') : 'O limite é de 10 pontos.';
-  const g = {}; for (const f of P.faltas) g[f.c] = (g[f.c] || 0) + 1; const u = $('rL'); u.replaceChildren(); for (const c of Object.keys(g).sort((a, b) => FALTA[b][2] * g[b] - FALTA[a][2] * g[a])) { const f = FALTA[c], li = document.createElement('li'), b = document.createElement('b'), s = document.createElement('span'), p = document.createElement('p'); b.textContent = f[0] + (g[c] > 1 ? ` (${g[c]} vezes)` : ''); s.textContent = '+' + f[2] * g[c]; p.textContent = f[3] + ' ' + f[1][0].toUpperCase() + f[1].slice(1) + '.'; li.append(b, s, p); u.append(li); } $('fim').scrollTop = 0; $('deNovo').focus({ preventScroll: true });
+  $('rR').textContent = P.rota === 'A' && op.rota !== 'V' ? `Percurso: ${NOMEP[P.R.modo]}, ${km(P.R.len)}.` : ''; const g = {}; for (const f of P.faltas) g[f.c] = (g[f.c] || 0) + 1; const u = $('rL'); u.replaceChildren(); for (const c of Object.keys(g).sort((a, b) => FALTA[b][2] * g[b] - FALTA[a][2] * g[a])) { const f = FALTA[c], li = document.createElement('li'), b = document.createElement('b'), s = document.createElement('span'), p = document.createElement('p'); b.textContent = f[0] + (g[c] > 1 ? ` (${g[c]} vezes)` : ''); s.textContent = '+' + f[2] * g[c]; p.textContent = f[3] + ' ' + f[1][0].toUpperCase() + f[1].slice(1) + '.'; li.append(b, s, p); u.append(li); } $('fim').scrollTop = 0; $('deNovo').focus({ preventScroll: true });
 }
 function voltar() { const s = Math.max(P.s0, P.s - 6), q = P.l.suave(s, P.R.seg.filter(k => k[0] <= s + .1).pop()[2] / 4, 2); Object.assign(C, { x: q.x, z: q.z, h: q.h, v: 0, st: 0 }); IN.tv = null; P.des = 0; }
 
@@ -359,7 +369,7 @@ function economiza() {
   });
 }
 // ---------- caminho: linha no chão e mapa pequeno (só no treino) ----------
-const lado = (s) => { if (P.rota === 'B') { const g = W.vagaB; if (s > g.s - g.meia - 15) return .6; } const g = P.R.seg.filter(q => q[0] <= s + .1).pop() || P.R.seg[0]; if (g[3] === 'lote') return g[2] === 6 && s > 10 ? 1.3 : 0; if (g[3] === 'duas') { const f = P.R.seg.find(q => q[0] > g[0] + 1), c = P.R.turns.find(t => f && Math.abs(t[0] - f[0]) < 6); if (!c || c[1] > 0) return 2; const k = lim((s - g[0] - 7) / 34, 0, 1); return 2 - 4 * k * k * (3 - 2 * k); } return g[1] ? (g[3] === 'primary' || g[3] === 'secondary' ? 1.7 : 1.2) : g[2] / 4; };
+const lado = (s) => { if (P.rota === 'B') { const g = W.vagaB; if (s > g.s - g.meia - 15) return .6; } const g = P.R.seg.filter(q => q[0] <= s + .1).pop() || P.R.seg[0]; if (g[3] === 'lote') return g[2] === 6 && s > 10 ? 1.3 : 0; if (g[3] === 'duas') { const f = P.R.seg.find(q => q[0] > g[0] + 1), c = P.R.turns.find(t => f && Math.abs(t[0] - f[0]) < 6); if (!c || c[1] > 0) return 2; if (entrouE(g)) return -2; const k = lim((s - g[0] - 7) / 34, 0, 1); return 2 - 4 * k * k * (3 - 2 * k); } return g[1] ? (g[3] === 'primary' || g[3] === 'secondary' ? 1.7 : 1.2) : g[2] / 4; };
 let trilha = null, NT = 44; function fazTrilha() {
   const g = new THREE.BufferGeometry(), n = NT + 1, uv = new Float32Array(n * 4), co = new Float32Array(n * 8), ix = []; for (let i = 0; i < n; i++) { uv.set([0, 0, 1, 0], i * 4); if (i < NT) ix.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); const f = Math.min(1, i / 5) * Math.min(1, (NT - i) / 14); co.set([1, 1, 1, f, 1, 1, 1, f], i * 8); }
   g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 6), 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setAttribute('color', new THREE.BufferAttribute(co, 4)); g.setIndex(ix);
@@ -403,7 +413,7 @@ function passo(dt) {
 
 async function iniciar() {
   try {
-    const r = await fetch('mapa.json'); if (!r.ok) throw new Error('mapa'); D = await r.json(); $('carga').textContent = 'Montando as ruas da Maraponga'; await new Promise(k => setTimeout(k, 30)); if (document.fonts) { try { await Promise.race([document.fonts.load('700 40px Overpass'), new Promise(k => setTimeout(k, 1500))]); } catch (e) { } }
+    const r = await fetch('mapa.json'); if (!r.ok) throw new Error('mapa'); D = await r.json(); fazPercursos(); $('carga').textContent = 'Montando as ruas da Maraponga'; await new Promise(k => setTimeout(k, 30)); if (document.fonts) { try { await Promise.race([document.fonts.load('700 40px Overpass'), new Promise(k => setTimeout(k, 1500))]); } catch (e) { } }
     rend = new THREE.WebGLRenderer({ canvas: $('tela3d'), antialias: true, powerPreference: 'high-performance' }); rend.autoClear = false; rend.outputEncoding = THREE.sRGBEncoding; rend.shadowMap.enabled = alta; rend.shadowMap.type = THREE.PCFSoftShadowMap; cena = new THREE.Scene(); cena.fog = new THREE.Fog(0, 90, 900); cena.fog.color.copy(cor('#b3bcc8')); cena.background = cor('#a9b0bc'); rend.toneMapping = THREE.ACESFilmicToneMapping; rend.toneMappingExposure = 1.12; await carregaTexturas(p => $('carga').textContent = 'Carregando texturas ' + Math.round(p * 100) + '%'); preparaReflexo(rend);
     cena.add(new THREE.HemisphereLight('#c3d6ea', '#8f8068', .95)); sol = new THREE.DirectionalLight('#ffe7c2', 1.75); sol.position.copy(SOL).multiplyScalar(85); if (alta) { sol.castShadow = true; const s = sol.shadow; s.mapSize.set(2048, 2048); Object.assign(s.camera, { left: -65, right: 65, top: 65, bottom: -65, near: 1, far: 190 }); s.bias = -.0012; s.normalBias = .06; } cena.add(sol, sol.target); cam = new THREE.PerspectiveCamera(60, 1, .4, 1700);
     W = montarMundo(D, cena, alta); fazTransito(); fazCabine(); { const l = W.trilhos.sort((a, b) => b.len - a.len)[0]; if (l) { const m = new Malha(); m.caixa(0, .4, 0, 2.7, 3, 16.4, cor('#eef0f0')); m.caixa(0, 1.7, 0, 2.74, .9, 14.6, cor('#22313a')); m.caixa(0, .75, 0, 2.75, .3, 16.45, cor('#1d8a4e')); const g = m.fim(); trem = { l, s: 0, ks: [0, 1, 2, 3].map(() => { const k = new THREE.Mesh(g, W.matCor); cena.add(k); return k; }) }; } }
@@ -411,6 +421,15 @@ async function iniciar() {
   } catch (e) { console.error(e); $('carga').textContent = window.WebGLRenderingContext ? 'Não foi possível abrir o mapa. Recarregue a página.' : 'Este navegador não abre gráficos 3D. Tente outro navegador.'; }
 }
 $('ir').onclick = () => comecar(); $('deNovo').onclick = () => comecar(); $('segue').onclick = () => pausa(); $('sai').onclick = () => { $('pausa').hidden = true; encerraMenu(); }; $('aoMenu').onclick = () => encerraMenu(); $('volta').onclick = () => voltar(); $('bP').onclick = () => pausa();
+// escolha do percurso: desenho feito dos próprios dados do jogo
+function fazPercursos() {
+  const ls = m => { const v = D.patio.V.find(v => v.modo === m && v.fim === 'frente'), l = new Linha(v.p), t = v.turns.find(t => t[6]); l.meio = t ? t[0] : 0; return l; };
+  const tr = (l, a, b, o) => { let d = ''; for (let s = a; ; s = Math.min(b, s + 5)) { const q = l.suave(s, o, 6); d += (d ? 'L' : 'M') + q.x.toFixed(0) + ' ' + q.z.toFixed(0); if (s >= b) return d; } }, base = ['curto', 'trem', 'liga'].map(m => { const l = ls(m); return tr(l, 95, l.len - 95, 0); }).join('');
+  // setinhas do sentido; a segunda volta sai do outro lado da via, em branco
+  const ponta = (l, s, o) => { const q = l.suave(s, o, 6), p = (a, b) => (q.x + q.ux * a - q.uz * b).toFixed(1) + ' ' + (q.z + q.uz * a + q.ux * b).toFixed(1); return `M${p(-9, -11)}L${p(7, 0)}L${p(-9, 11)}`; }, traco = (l, a, b, o, c) => { let f = ''; const n = Math.max(1, Math.round((b - a) / 150)); for (let i = 0; i < n; i++) f += ponta(l, a + (b - a) * (i + .5) / n, o); return `<path class="r ${c}" d="${tr(l, a, b, o)}"/><path class="p ${c}" d="${f}"/>`; };
+  for (const b of document.querySelectorAll('#percs button')) { const m = b.dataset.v, l = m !== 'sorteio' && ls(m); b.querySelector('svg').innerHTML = `<path class="b" d="${base}"/>` + (!l ? '<text x="-187" y="-85">?</text>' : l.meio ? traco(l, l.meio, l.len - 95, -7, 'v2') + traco(l, 95, l.meio, 7, '') : traco(l, 95, l.len - 95, 6, '')); }
+  const st = () => { $('percursos').hidden = op.rota !== 'A'; $('qualP').textContent = op.traj === 'sorteio' ? 'sorteado a cada vez' : NOMEP[op.traj] || ''; }; for (const b of document.querySelectorAll('[data-g=traj],[data-g=rota]')) b.addEventListener('click', st); st();
+}
 function encerraMenu() { estado = 'menu'; document.body.className = ''; som.para(); voz.para(); $('fim').hidden = true; $('menu').hidden = false; $('aviso').hidden = true; for (const p of peds) cena.remove(p.k); peds = []; if (cicl) { cena.remove(cicl.k); cicl = null; } }
 for (const k of ['som', 'voz']) { const b = $('b_' + k), p = () => b.setAttribute('aria-pressed', op[k]); b.onclick = () => { op[k] = !op[k]; guarda(); p(); if (k === 'voz') op.voz ? voz.liga() : voz.para(); }; p(); }
 document.addEventListener('visibilitychange', () => { if (document.hidden && estado === 'dirigindo') pausa(); });

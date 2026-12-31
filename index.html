@@ -107,13 +107,22 @@ body.emaula #hud{display:none!important}#aula[hidden]{display:none}#aula{positio
 <h1>Simulador Maraponga</h1>
 <p>Dirija o percurso da prova prática de carro, com o celular deitado.</p>
 <div class="rot">
-<button data-g="rota" data-v="A"><i></i><b>Percurso do Detran</b><span>Circuito do pátio, com ordens que mudam a cada vez</span></button>
+<button data-g="rota" data-v="A"><i></i><b>Percurso do Detran</b><span>Circuito do pátio, com 14 caminhos diferentes</span></button>
 <button data-g="rota" data-v="B"><i></i><b>Ruas em volta</b><span>Treino extra no trânsito, com avenida e ciclista</span></button>
 <button data-g="rota" data-v="V"><i></i><b>Só o final</b><span>Faixa, PARE e estacionamento</span></button>
 </div>
 <div class="modo"><div class="seg"><button data-g="modo" data-v="treino">Treino</button><button data-g="modo" data-v="prova">Prova</button></div><p class="min">No treino, o caminho, as dicas e as faltas aparecem na hora. Na prova, você só recebe a ordem do examinador e vê o resultado no fim. Para encerrar, estacione, puxe o freio de mão e desligue o motor.</p></div>
+<details id="percursos"><summary>Percurso no pátio: <span id="qualP">sorteado a cada vez</span></summary><div id="percs">
+<button data-g="traj" data-v="sorteio"><svg viewBox="-280 -238 190 226" aria-hidden="true"></svg><b>Sortear</b><span>Um caminho diferente a cada vez</span></button>
+<button data-g="traj" data-v="curto"><svg viewBox="-280 -238 190 226" aria-hidden="true"></svg><b>Sem linha férrea</b><span>Esquerda no semáforo e direto para o final</span></button>
+<button data-g="traj" data-v="trem"><svg viewBox="-280 -238 190 226" aria-hidden="true"></svg><b>Com linha férrea</b><span>Esquerda no semáforo, linha férrea e volta ao semáforo</span></button>
+<button data-g="traj" data-v="reto"><svg viewBox="-280 -238 190 226" aria-hidden="true"></svg><b>Reto no semáforo</b><span>Linha férrea no outro sentido e via do muro</span></button>
+<button data-g="traj" data-v="voltas"><svg viewBox="-280 -238 190 226" aria-hidden="true"></svg><b>Duas voltas</b><span>Numa volta, esquerda no semáforo. Na outra, reto</span></button>
+<button data-g="traj" data-v="oito"><svg viewBox="-280 -238 190 226" aria-hidden="true"></svg><b>Linha férrea duas vezes</b><span>Reto no semáforo, volta pela via do meio e linha férrea de novo</span></button>
+<button data-g="traj" data-v="liga"><svg viewBox="-280 -238 190 226" aria-hidden="true"></svg><b>Pela via de ligação</b><span>Esquerda antes do semáforo, via do muro e linha férrea</span></button>
+<button data-g="traj" data-v="meio"><svg viewBox="-280 -238 190 226" aria-hidden="true"></svg><b>Via do meio ao contrário</b><span>Sobe a via do muro e chega ao semáforo por dentro</span></button>
+</div><p class="min">São 14 caminhos, e cada um termina de frente ou de ré. Todos usam vias e manobras sinalizadas no pátio. Nenhum é roteiro oficial confirmado.</p></details>
 <details id="mais"><summary>Mais opções</summary>
-<h2>Ordens do examinador no pátio</h2><div class="seg"><button data-g="traj" data-v="sorteio">Sortear</button><button data-g="traj" data-v="curto">Sem linha férrea</button><button data-g="traj" data-v="trem">Com linha férrea</button><button data-g="traj" data-v="reto">Reto no semáforo</button></div>
 <h2>Câmbio</h2><div class="rot"><button data-g="cambio" data-v="auto"><i></i><b>Automático</b><span>Só acelerar, frear e escolher frente ou ré</span></button><button data-g="cambio" data-v="assist"><i></i><b>Manual</b><span>Deslize a alavanca para trocar. A embreagem trabalha sozinha</span></button><button data-g="cambio" data-v="manual"><i></i><b>Manual com embreagem</b><span>Um toque pisa, outro solta devagar. O motor pode morrer</span></button></div>
 <div class="par"><div><h2>Linha do caminho no chão</h2><div class="seg"><button data-g="linha" data-v="sim">Ligada</button><button data-g="linha" data-v="nao">Desligada</button></div></div>
 <div><h2>Mapa pequeno</h2><div class="seg"><button data-g="mapa" data-v="sim">Ligado</button><button data-g="mapa" data-v="nao">Desligado</button></div></div>
@@ -138,14 +147,15 @@ body.emaula #hud{display:none!important}#aula[hidden]{display:none}#aula{positio
 <li>Lago, matas, depósito de veículos, coberturas, caixas d'água, muro e pista de motos foram desenhados à mão, no lugar em que aparecem na imagem de 08/11/2026. A altura das peças, os postes e a quantidade exata de veículos são aproximados.</li>
 <li>Na área da prova, as árvores foram marcadas uma a uma nessa imagem. Fora dela, vêm da altura de copas medida por satélite em 08/08/2019, completada em posição aproximada.</li>
 <li>As espécies (mangueira, castanhola, cajueiro, carnaúba, coqueiro, oiti) são as registradas na Lagoa da Maraponga, ao lado. Qual espécie fica em cada ponto não foi confirmado.</li>
-<li>O pátio tem cerca de 2,5 km de vias no mapa. O percurso da prova usa perto de 1,1 km. O resto é trecho fechado, pistas de moto, ramais e a área dos prédios.</li>
+<li>O pátio tem cerca de 2,5 km de vias no mapa. Os percursos usam de 0,9 a 1,5 km. O resto é trecho fechado, pistas de moto, ramais e a área dos prédios.</li>
 <li>Larguras, número de vagas, tempo do semáforo e a vez dos pedestres nele, fachadas e trânsito são simulados. O roteiro não é oficial. Confirme o trajeto atual com o Detran-CE ou a autoescola.</li>
 <li>"Reto no semáforo" aparece nas setas da maquete, mas o instrutor não descreve esse caminho. A faixa certa vem das setas pintadas no chão: reto pela direita, conversão à esquerda pela esquerda. Quem segue reto pela esquerda recebe aviso no Treino, sem perder ponto, porque a pontuação desse caso não foi confirmada.</li>
+<li>"Duas voltas", "Linha férrea duas vezes", "Pela via de ligação" e "Via do meio ao contrário" são variações de treino. Todas as manobras têm sinalização pintada no pátio na imagem de satélite de 08/11/2026 (os dois sentidos do PARE, da linha férrea e a seta para a via de ligação), mas nenhuma fonte confirma que o examinador peça nessa ordem.</li>
 <li>Contar 3 segundos na parada é orientação do instrutor. A regra pede parada total.</li>
 <li>O manual nacional de 2026 pede a prova em via pública e não permite cruzar linha férrea no trajeto, então a passagem de nível pode mudar.</li>
 <li>O simulador confere 18 faltas das fichas oficiais e do CTB. O examinador avalia outras.</li></ul>
 <p>Fontes: <a href="https://www.gov.br/transportes/pt-br/assuntos/noticias/2026/02/senatran-publica-manual-que-adequa-exame-de-direcao-veicular-a-realidade-do-transito-brasileiro">Manual Brasileiro de Exames de Direção Veicular, Senatran, jan/2026</a>; Resolução Contran 1.020/2025; <a href="https://portalm1.com.br/ultimas-noticias/ceara/baliza-detran-cnh/">fim da baliza no Ceará</a>; mapa © colaboradores do <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, via Overture Maps; altura das copas: Meta e World Resources Institute; vegetação: Copernicus Sentinel-2 e ESA WorldCover 2021; espécies: <a href="https://periodicos.ufpe.br/revistas/rbgfe/article/view/249398">Mendes, Lucena e Sampaio (2021)</a>; texturas, céu e parte das árvores: Poly Haven (CC0).</p></details>
-<p class="min">Projeto independente de treino, sem vínculo com o Detran-CE. Não substitui aula prática. <span id="versao">Versão 13, de 31/12/2026.</span></p>
+<p class="min">Projeto independente de treino, sem vínculo com o Detran-CE. Não substitui aula prática. <span id="versao">Versão 14, de 31/12/2026.</span></p>
 </div></div></main>
 
 <div id="aula" hidden><div id="aulaV0"></div><div id="aulaO" hidden></div><div id="aulaH"><div id="aulaC"></div><button class="bt" id="aulaM">Seções</button><button class="bt" id="aulaX">Fechar</button></div>
@@ -172,7 +182,7 @@ body.emaula #hud{display:none!important}#aula[hidden]{display:none}#aula{positio
 </div>
 
 <div id="pausa" class="tela" hidden><div class="placa"><div><h1>Pausa</h1><button class="acao" id="segue">Continuar</button><div class="par" style="margin-top:14px"><button class="bt" id="b_som">Som</button><button class="bt" id="b_voz">Voz do examinador</button></div><div class="so-toque" style="display:none;margin-top:12px"><h2>Volante no toque</h2><div class="seg"><button data-g="volante" data-v="leve">Leve</button><button data-g="volante" data-v="normal">Normal</button><button data-g="volante" data-v="firme">Firme</button></div></div><button class="lig" id="sai">Sair para o menu</button></div></div></div>
-<div id="fim" class="tela" hidden><div class="placa"><div><h1 id="rT"></h1><div class="pt"><span id="rP">0</span><span id="rX"></span></div><ul id="rL"></ul><button class="acao" id="deNovo">Fazer de novo</button><button class="lig" id="aoMenu">Voltar ao menu</button></div></div></div>
+<div id="fim" class="tela" hidden><div class="placa"><div><h1 id="rT"></h1><div class="pt"><span id="rP">0</span><span id="rX"></span></div><p class="min" id="rR" style="margin:0"></p><ul id="rL"></ul><button class="acao" id="deNovo">Fazer de novo</button><button class="lig" id="aoMenu">Voltar ao menu</button></div></div></div>
 <style>
 #gira{display:none}#menu #ir{position:sticky;bottom:0;z-index:2;box-shadow:0 0 0 6px var(--verde),0 -14px 18px 4px var(--verde)}
 @media(pointer:coarse) and (orientation:landscape){#vel{top:calc(8px + var(--st));bottom:auto;transform:translateX(-50%)}#dica{margin-top:58px;max-width:46vw}
@@ -186,6 +196,10 @@ body.emaula #hud{display:none!important}#aula[hidden]{display:none}#aula{positio
 /* menu curto */
 .modo{display:grid;grid-template-columns:minmax(180px,.8fr) 1.4fr;gap:6px 16px;align-items:center;margin-top:12px}.modo .min{margin:0}
 @media(max-width:600px){.modo{grid-template-columns:1fr}}
+/* escolha do percurso */
+#qualP{font-weight:500;color:#ffe08a}#percs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}#percs button{display:grid;grid-template-columns:62px 1fr;grid-template-rows:auto 1fr;gap:2px 10px;text-align:left;padding:8px 10px;border-radius:10px;background:var(--fundo);min-height:88px}#percs svg{overflow:visible;grid-row:span 2;width:62px;height:74px;align-self:center}#percs b{font-size:15.5px;line-height:1.15;align-self:end}#percs span{font-size:13px;line-height:1.25;color:#d8eee2}#percs path{fill:none;stroke-linejoin:round;stroke-linecap:round}#percs .b{stroke:rgba(255,255,255,.22);stroke-width:16}#percs .r{stroke:var(--amar);stroke-width:7}#percs .p{stroke:var(--amar);stroke-width:7}#percs .v2{stroke:#fff}#percs text{font:800 120px Overpass,Arial;fill:var(--amar);text-anchor:middle}#percs [aria-pressed=true]{background:#fff}#percs [aria-pressed=true] span{color:#3d5247}#percs [aria-pressed=true] .b{stroke:rgba(0,40,25,.2)}#percs [aria-pressed=true] .r,#percs [aria-pressed=true] .p{stroke:var(--verde)}#percs [aria-pressed=true] .v2{stroke:#c2410c}#percs [aria-pressed=true] text{fill:var(--verde)}
+@media(max-width:600px){#percs{grid-template-columns:1fr}}
+@media(max-height:480px) and (min-width:601px){#percs{grid-template-columns:repeat(4,1fr)}#percs button{grid-template-columns:52px 1fr;gap:2px 8px;padding:7px 8px}#percs svg{width:52px;height:62px}#percs b{font-size:14px}#percs span{font-size:12px;line-height:1.2}}
 /* caminho */
 #ins{grid-template-columns:auto 1fr;width:max-content;min-width:190px}#ins>div:nth-child(2){display:grid;gap:1px}
 #seta{width:46px;height:46px;grid-row:auto}#seta path{stroke-width:5.5}#insD{font-size:27px;font-weight:800;line-height:1;color:#fff;font-variant-numeric:tabular-nums}#insT{font-size:16px;line-height:1.15}

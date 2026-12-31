@@ -200,7 +200,7 @@ function montarMundo(D, cena, alta) {
     for (const q of PT.pint) {
       if (q[0] === 'l') { const c = cs[q[1]], l = new Linha(q.slice(4)); if (q[3]) for (let s = 0; s < l.len - 1; s += 4) { const m = l.em(s + 1); faixa(m.x, m.z, m.ux, m.uz, 2, q[2], c); } else for (let i = 0; i < l.x.length - 1; i++) { const d = l.s[i + 1] - l.s[i]; faixa((l.x[i] + l.x[i + 1]) / 2, (l.z[i] + l.z[i + 1]) / 2, (l.x[i + 1] - l.x[i]) / d, (l.z[i + 1] - l.z[i]) / d, d + .04, q[2], c); } }
       else if (q[0] === 't') { const [, c, x, z, ux, uz, t, w, h, d] = q; deita(d ? h : w, d ? w : h, leg(t, c), x, z, Math.atan2(-ux, -uz) + (d ? Math.PI / 2 : 0)); }
-      else if (q[0] === 'a') { const [, x, z, ux, uz, k] = q; pol(x, z, ux, uz, k === 'f' ? F : G(k === 'd' ? 1 : -1), bc); }
+      else if (q[0] === 'a') { const [, x, z, ux, uz, k] = q; if (k === 'fe') { pol(x, z, ux, uz, F, bc); pol(x, z, ux, uz, [[-.09, -1.3], [-.09, -.95], [-.55, -.35], [-.36, -.2], [-1.0, .25], [-1.02, -.75], [-.8, -.58]], bc); } else pol(x, z, ux, uz, k === 'f' ? F : G(k === 'd' ? 1 : -1), bc); }
       else { const [, x, z, ux, uz] = q; for (const s of [-1, 1]) { const a = s * .5, c = Math.cos(a), n = Math.sin(a); faixa(x, z, ux * c - uz * n, uz * c + ux * n, 6, .32, bc); } }
     }
     const [x, z, ux, uz] = PT.interd; deita(18, 5, leg('INTERDITADO', 'a'), x, z, Math.atan2(-ux, -uz) + Math.PI / 2); }
