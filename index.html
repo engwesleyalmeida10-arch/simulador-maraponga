@@ -145,7 +145,7 @@ body.emaula #hud{display:none!important}#aula[hidden]{display:none}#aula{positio
 <li>O manual nacional de 2026 pede a prova em via pública e não permite cruzar linha férrea no trajeto, então a passagem de nível pode mudar.</li>
 <li>O simulador confere 18 faltas das fichas oficiais e do CTB. O examinador avalia outras.</li></ul>
 <p>Fontes: <a href="https://www.gov.br/transportes/pt-br/assuntos/noticias/2026/02/senatran-publica-manual-que-adequa-exame-de-direcao-veicular-a-realidade-do-transito-brasileiro">Manual Brasileiro de Exames de Direção Veicular, Senatran, jan/2026</a>; Resolução Contran 1.020/2025; <a href="https://portalm1.com.br/ultimas-noticias/ceara/baliza-detran-cnh/">fim da baliza no Ceará</a>; mapa © colaboradores do <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, via Overture Maps; altura das copas: Meta e World Resources Institute; vegetação: Copernicus Sentinel-2 e ESA WorldCover 2021; espécies: <a href="https://periodicos.ufpe.br/revistas/rbgfe/article/view/249398">Mendes, Lucena e Sampaio (2021)</a>; texturas, céu e parte das árvores: Poly Haven (CC0).</p></details>
-<p class="min">Projeto independente de treino, sem vínculo com o Detran-CE. Não substitui aula prática. <span id="versao">Versão 12, de 31/12/2026.</span></p>
+<p class="min">Projeto independente de treino, sem vínculo com o Detran-CE. Não substitui aula prática. <span id="versao">Versão 12.1, de 31/12/2026.</span></p>
 </div></div></main>
 
 <div id="aula" hidden><div id="aulaV0"></div><div id="aulaO" hidden></div><div id="aulaH"><div id="aulaC"></div><button class="bt" id="aulaM">Seções</button><button class="bt" id="aulaX">Fechar</button></div>
@@ -203,6 +203,8 @@ body.emaula #hud{display:none!important}#aula[hidden]{display:none}#aula{positio
 @media(pointer:coarse){:where(.b330) #botoes{top:92px!important}:where(.b330) #mini{width:74px;height:74px}:where(.b330) #setas .bt,:where(.b330) .auto #setas .bt,:where(.b330) .assist #setas .bt{min-height:42px!important}:where(.b330) #setas{gap:8px}:where(.b330) .pd,:where(.b330) #pFr{height:calc(34*var(--vh))}:where(.b330) #vol{width:min(calc(38*var(--vh)),112px)}:where(.b330) #meio{left:calc(22px + min(calc(38*var(--vh)),112px) + var(--sl))}:where(.b330) #dica{margin-top:0!important}:where(.b330) #insD{font-size:21px}:where(.b330) #seta{width:34px!important;height:34px!important}}
 @media(pointer:coarse){:where(.b345) #menu .modo .min{display:none}:where(.b345) #menu .placa h1{font-size:24px}:where(.b345) #menu .placa h1+p,:where(.b345) #menu .rot span{display:none}}</style>
 <style>
+/* celular: segurar o dedo não seleciona texto nem abre a lupa ou o menu de copiar */
+@media(pointer:coarse){html,body,body *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-user-drag:none}}
 /* pausa e menu em tela baixa: os botões ficam sempre à vista */
 @media(pointer:coarse) and (max-height:480px){.tela{padding-top:max(8px,var(--st));padding-bottom:max(8px,var(--sb))}
 #pausa .placa{width:min(640px,100%)}#pausa .placa>div{display:grid;grid-template-columns:1fr 1fr;gap:8px 16px;align-items:end;padding:10px 16px 14px}#pausa h1{font-size:26px;margin:0;align-self:center}#pausa #sai{grid-area:1/2}#pausa #segue{grid-column:1/-1;margin:0;min-height:48px}#pausa .placa>div>div{margin:0!important}#pausa h2{font-size:14px;margin:0 0 4px}

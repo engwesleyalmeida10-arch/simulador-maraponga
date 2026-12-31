@@ -422,7 +422,13 @@ for (const b of ['ir', 'assistir']) $(b).addEventListener('click', () => {
   try { const e = document.documentElement, f = e.requestFullscreen || e.webkitRequestFullscreen; if (!f || document.fullscreenElement) return;
     Promise.resolve(f.call(e)).then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape')).catch(() => { }); } catch (e) { }
 });
+// celular: dirigindo ou na aula, o toque não abre lupa, seleção nem menu de copiar (o iPhone mostra a lupa em dois toques seguidos, mesmo com texto não selecionável). Botões que funcionam por clique ficam de fora
+if (toque) {
+  // só no iPhone e no iPad: no Android isso mudaria a resposta do volante, e lá não há lupa
+  if (/iPhone|iPad|iPod/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)) document.addEventListener('touchstart', e => { const t = e.target; if (e.cancelable && t.closest && (estado === 'dirigindo' ? !t.closest('#bP,#volta,.tela,a') : estado === 'aula' && !t.closest('button,#aulaB,#aulaF,#aulaL,.tela,a'))) e.preventDefault(); }, { passive: false });
+  for (const n of ['selectstart', 'dragstart', 'contextmenu']) document.addEventListener(n, e => { if (!(e.target.closest && e.target.closest('a'))) e.preventDefault(); });
+}
 // som volta depois de ligação ou troca de aba
-addEventListener('pointerup', () => { const q = voz.ctx; if (q && op.voz && q.state !== 'running') q.resume().catch(() => { }); const c = som.ctx; if (c && c.state !== 'running' && estado === 'dirigindo') c.resume().catch(() => { }); });
+for (const n of ['pointerup', 'touchend']) addEventListener(n, () => { const q = voz.ctx; if (q && op.voz && q.state !== 'running') q.resume().catch(() => { }); const c = som.ctx; if (c && c.state !== 'running' && estado === 'dirigindo') c.resume().catch(() => { }); });
 // se o celular liberar a memória do 3D, avisa em vez de ficar com a tela preta
 $('tela3d').addEventListener('webglcontextlost', e => { e.preventDefault(); if (estado === 'dirigindo') pausa(); $('pausa').hidden = true; $('carga').textContent = 'O celular liberou a memória do jogo. Recarregue a página para continuar.'; $('carrega').hidden = false; });
