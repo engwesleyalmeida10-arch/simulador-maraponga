@@ -2,8 +2,8 @@
 const SOL = (() => { const e = 48.3 * Math.PI / 180; return new T3.Vector3(-.83 * Math.cos(e), Math.sin(e), .556 * Math.cos(e)).normalize(); })();
 const X = {}, U = { tempo: { value: 0 }, longe: { value: 1 }, sombraC: { value: 0 } };
 async function carregaTexturas(aviso) {
-  const L = new T3.TextureLoader(), l = [['asfalto', 1], ['trinca', 1], ['grama', 1], ['areia', 1], ['calcada', 1], ['reboco', 1], ['telha', 1], ['metal', 1], ['solo'], ['ceu'], ['arvores', 0, 'webp'], ['capim', 0, 'webp']]; let n = 0;
-  await Promise.all(l.map(async ([k, rep, e]) => { const arq = k + '.' + (e || (k === 'solo' ? 'png' : 'jpg')); let t; try { t = await L.loadAsync(arq); } catch (x) { const b = await createImageBitmap(await (await fetch(arq)).blob()), c = document.createElement('canvas'); c.width = b.width; c.height = b.height; c.getContext('2d').drawImage(b, 0, 0); t = new T3.CanvasTexture(c); } if (k !== 'solo') t.encoding = T3.sRGBEncoding; if (rep) { t.wrapS = t.wrapT = T3.RepeatWrapping; t.anisotropy = k === 'reboco' ? 2 : 6; } X[k] = t; aviso(++n / l.length); }));
+  const L = new T3.TextureLoader(), l = [['asfalto', 1], ['trinca', 1], ['grama', 1], ['areia', 1], ['calcada', 1], ['reboco', 1], ['telha', 1], ['metal', 1], ['solo'], ['ceu'], ['arvores', 0, 'webp'], ['arvores-n', 0, 'webp'], ['capim', 0, 'webp'], ['seco', 1], ['folhas', 1], ['muro', 1]]; let n = 0;
+  await Promise.all(l.map(async ([k, rep, e]) => { const arq = k + '.' + (e || (k === 'solo' ? 'png' : 'jpg')); let t; try { t = await L.loadAsync(arq); } catch (x) { const b = await createImageBitmap(await (await fetch(arq)).blob()), c = document.createElement('canvas'); c.width = b.width; c.height = b.height; c.getContext('2d').drawImage(b, 0, 0); t = new T3.CanvasTexture(c); } if (k !== 'solo' && k !== 'arvores-n') t.encoding = T3.sRGBEncoding; if (rep) { t.wrapS = t.wrapT = T3.RepeatWrapping; t.anisotropy = k === 'reboco' ? 2 : 6; } X[k] = t; aviso(++n / l.length); }));
   X.solo.generateMipmaps = false; X.solo.minFilter = T3.LinearFilter; X.ceu.wrapS = T3.RepeatWrapping; X.ceu.generateMipmaps = false; X.ceu.minFilter = T3.LinearFilter; X.arvores.anisotropy = 4;
   const d = new Uint8Array(128 * 128 * 4); for (let i = 0; i < d.length; i++) d[i] = rnd() * 256; const r = X.ruido = new T3.DataTexture(d, 128, 128, T3.RGBAFormat); r.wrapS = r.wrapT = T3.RepeatWrapping; r.magFilter = T3.LinearFilter; r.minFilter = T3.LinearMipmapLinearFilter; r.generateMipmaps = true; r.needsUpdate = true;
 }
@@ -21,7 +21,7 @@ function mapaDeLuz(D, alturas) {
   for (const c of D.real.cob) { const [ax, az, bx, bz, w, hh] = c, L = Math.hypot(bx - ax, bz - az), nx = -(bz - az) / L * w / 2, nz = (bx - ax) / L * w / 2, dx = vx * hh, dz = vz * hh; g.beginPath(); cam([ax + nx + dx, az + nz + dz, bx + nx + dx, bz + nz + dz, bx - nx + dx, bz - nz + dz, ax - nx + dx, az - nz + dz]); g.fill(); }
   for (const f of D.fences.concat(D.real.muro)) for (let i = 0; i + 3 < f.length; i += 2) { g.beginPath(); cam([f[i], f[i + 1], f[i + 2], f[i + 3], f[i + 2] + vx * 2, f[i + 3] + vz * 2, f[i] + vx * 2, f[i + 1] + vz * 2]); g.fill(); }
   // árvores: a própria silhueta, deitada no chão no sentido oposto ao sol
-  const im = X.arvores.image, cw = im.width / 4, k = document.createElement('canvas'); k.width = 1024; k.height = 768; const q = k.getContext('2d'); q.drawImage(im, 0, 0, 1024, 768); q.globalCompositeOperation = 'source-in'; q.fillStyle = 'rgb(225,0,0)'; q.fillRect(0, 0, 1024, 768);
+  const im = X.arvores.image, cw = im.width / 4, k = document.createElement('canvas'); k.width = k.height = 1024; const q = k.getContext('2d'); q.drawImage(im, 0, 0, 1024, 1024); q.globalCompositeOperation = 'source-in'; q.fillStyle = 'rgb(225,0,0)'; q.fillRect(0, 0, 1024, 1024);
   const L = Math.hypot(vx, vz), ux = vx / L, uz = vz / L; for (const a of ARV.lista) { if (a.baixa) continue; g.save(); g.transform(-uz * a.S, ux * a.S, -vx * a.S, -vz * a.S, a.x, a.z); for (let i = 0; i < 3; i++) g.drawImage(k, a.c % 4 * 256, (a.c >> 2) * 256, 256, 256, -.5, -1, 1, 1); g.restore(); }
   const d = g.getImageData(0, 0, c.width, c.height).data, m = new Uint8Array(c.width * c.height); for (let i = 0; i < m.length; i++) m[i] = d[i * 4]; const W = c.width, H = c.height;
   X.luz = new T3.CanvasTexture(c); X.luz.flipY = false; X.luz.anisotropy = 4;
@@ -30,70 +30,90 @@ function mapaDeLuz(D, alturas) {
 
 // ---- chão ----
 const GLSL_CHAO = `
-varying vec3 vMundo,vCam; uniform sampler2D tA, tB, tR, tL, tS;
+varying vec3 vMundo,vCam; uniform sampler2D tA, tB, tR, tL, tS, tF, tC;
 vec3 lin(vec3 c){ return c*(c*(c*0.305306+0.682171)+0.012523); }
 float rd(vec2 p){ return texture2D(tR,p/4100.).r*.5+texture2D(tR,p/1300.+.37).g*.3+texture2D(tR,p/330.+.71).b*.2; }
+float rf(vec2 p){ return texture2D(tR,p/4100.).r*.6+texture2D(tR,p/1300.+.37).g*.4; }
 vec3 luzM(){ vec2 p=(vMundo.xz-vec2(${LZ.x}.,${LZ.z}.))/vec2(${LZ.w}.,${LZ.h}.); vec2 k=step(vec2(0.),p)*step(p,vec2(1.)); return texture2D(tL,p).rgb*k.x*k.y; }
 `;
 const CORPO = {
-  asfalto: `vec3 a=texture2D(tA,w/3.4).rgb, b=texture2D(tB,w.yx/7.3).rgb; float m=smoothstep(.60,.70,n+.02)*.75; vec3 c=mix(mix(a,vec3(dot(a,vec3(.33))),.5)*1.06,b,m)*(.80+.34*n2); c*=mix(1.,.86,lz.b*.9); c=mix(c,vec3(.60,.53,.43)*(.7+.6*a.r),clamp((lz.g*1.15-.2+(n2-.5)*.9+(a.r-.45)*.5)*step(.02,lz.g),0.,.78)); diffuseColor.rgb*=lin(c*vec3(.955,.995,1.04))*.68;`,
+  asfalto: `vec3 a=texture2D(tA,w/3.4).rgb, b=texture2D(tB,w.yx/7.3).rgb; float m=smoothstep(.60,.70,n+.02)*.75; vec3 c=mix(mix(a,vec3(dot(a,vec3(.33))),.5)*1.06,b,m)*(.80+.34*n2); c*=mix(1.,.86,lz.b*.9); c=mix(c,vec3(.58,.50,.40)*(.7+.6*a.r),clamp((lz.g*1.15-.2+(n2-.5)*.9+(a.r-.45)*.5)*step(.02,lz.g),0.,.78)); diffuseColor.rgb*=lin(c*vec3(.985,.995,1.01))*.70;`,
   terra: `vec3 so=texture2D(tS,vec2((w.x+475.5)/840.,1.-(w.y+420.)/840.)).rgb; float v=so.r; float m=smoothstep(.36,.60,v*vV.x+vV.y+(n-.5)*.95+(n2-.5)*.5); vec3 a=texture2D(tA,w/2.7).rgb, b=texture2D(tB,w/3.9).rgb; float la=dot(a,vec3(.33)), lb=dot(b,vec3(.33)); float s1=smoothstep(.25,.75,so.g+(n2-.5)*.6), c1=smoothstep(.30,.60,so.b+(n-.5)*.5);
-    vec3 seco=mix(vec3(.76,.555,.39),vec3(.62,.515,.34),smoothstep(.3,.7,n2))*(.38+.78*lb), terra=vec3(.66,.42,.30)*(.45+.80*lb), conc=vec3(.66,.655,.63)*(.62+.6*lb); vec3 c=mix(mix(seco,terra,s1),conc,c1)*(.82+.36*n);
-    vec3 viva=mix(vec3(.56,.58,.31),vec3(.33,.45,.21),clamp(v*1.3+n2-.75,0.,1.))*(.30+1.15*la)*(.70+.5*n); c=mix(c,viva,m); float fz=smoothstep(380.,520.,max(abs(w.x+55.),abs(w.y))); c=mix(c,mix(vec3(.34,.40,.25),vec3(.56,.46,.36),smoothstep(.4,.6,n)),fz*.85); diffuseColor.rgb*=lin(c)*.92;`,
+    vec3 sc=texture2D(tF,w/3.3).rgb, fo=texture2D(tC,w.yx/2.1).rgb; fo=mix(vec3(dot(fo,vec3(.33))),fo,.6); float ls=dot(sc,vec3(.33));
+    sc=mix(vec3(ls),sc,.62); vec3 seco=mix(sc*vec3(.99,.94,.87),mix(vec3(.69,.55,.42),vec3(.60,.51,.37),smoothstep(.3,.7,n2))*(.45+.7*lb),smoothstep(.42,.62,n+(n2-.5)*.6)*.75), terra=vec3(.64,.42,.30)*(.45+.80*lb), conc=vec3(.66,.655,.63)*(.62+.6*lb); vec3 c=mix(mix(seco,terra,s1),conc,c1)*(.82+.36*n);
+    float cai=smoothstep(.10,.55,lz.r+(ls-.5)*.5+(n2-.5)*.5)*(1.-c1*.7); c=mix(c,fo*(.75+.5*n2),cai*.72);
+    vec3 viva=mix(vec3(.55,.55,.30),vec3(.31,.41,.19),clamp(v*1.25+n2-.75,0.,1.))*(.22+1.35*la)*(.70+.5*n); viva=mix(viva,fo*.9,cai*.30); m=smoothstep(.36,.62,v*vV.x+vV.y+(n-.5)*.95+(n2-.5)*.5+(la-ls)*.55); c=mix(c,viva,m); float fz=smoothstep(380.,520.,max(abs(w.x+55.),abs(w.y))); c=mix(c,mix(vec3(.34,.40,.25),vec3(.56,.46,.36),smoothstep(.4,.6,n)),fz*.85); diffuseColor.rgb*=lin(c)*.92;`,
   calcada: `vec3 a=texture2D(tA,w/2.1).rgb; vec3 c=a*(.72+.5*n2); c=mix(c,vec3(.52,.45,.36),clamp(lz.g*.6+(n-.5)*.9,0.,.4)); diffuseColor.rgb*=lin(c)*.8;`,
   tinta: `float g=texture2D(tR,w/5.).g*.6+texture2D(tR,w/1.9).r*.4; diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.17),smoothstep(.62,.80,g)*.75+.10); diffuseColor.rgb*=.86+.2*n2;`,
 };
 function matChao(tipo, a, b, o) {
   const m = new T3.MeshLambertMaterial(Object.assign({ vertexColors: true, side: T3.DoubleSide }, o));
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, { tA: { value: a || X.asfalto }, tB: { value: b || X.asfalto }, tR: { value: X.ruido }, tL: { value: X.luz }, tS: { value: X.solo } });
+    Object.assign(s.uniforms, { tA: { value: a || X.asfalto }, tB: { value: b || X.asfalto }, tR: { value: X.ruido }, tL: { value: X.luz }, tS: { value: X.solo } }); if (tipo === 'terra') Object.assign(s.uniforms, { tF: { value: X.seco }, tC: { value: X.folhas } });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vMundo,vCam;' + (tipo === 'terra' ? 'attribute vec2 mist; varying vec2 vV;' : '')).replace('#include <project_vertex>', '#include <project_vertex>\nvMundo=(modelMatrix*vec4(transformed,1.)).xyz; vCam=-(viewMatrix[3].xyz*mat3(viewMatrix));' + (tipo === 'terra' ? 'vV=mist;' : ''));
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + (tipo === 'terra' ? 'varying vec2 vV;' : '') + GLSL_CHAO)
-      .replace('#include <map_fragment>', `${tipo === 'tinta' ? '#include <map_fragment>' : ''}\nvec2 w=vMundo.xz; float n=rd(w*18.), n2=rd(w*61.+300.); vec3 lz=luzM(); ${CORPO[tipo]}`)
+      .replace('#include <map_fragment>', `${tipo === 'tinta' ? '#include <map_fragment>' : ''}\nvec2 w=vMundo.xz; float n=rd(w*18.), n2=rf(w*61.+300.); vec3 lz=luzM(); ${CORPO[tipo]}`)
       .replace('#include <aomap_fragment>', `reflectedLight.directDiffuse*=1.-lz.r*.94; reflectedLight.indirectDiffuse*=1.-lz.r*.16-lz.g*.12;`)
       .replace('#include <tonemapping_fragment>', tipo === 'asfalto' || tipo === 'tinta' ? `{ vec3 vd=normalize(vCam-vMundo); float f=pow(1.-max(vd.y,0.),7.); gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(.50,.55,.62),f*.30*(1.-lz.r*.7)); }\n#include <tonemapping_fragment>` : '#include <tonemapping_fragment>');
   };
-  m.customProgramCacheKey = () => 'chao-' + tipo; return m;
+  m.customProgramCacheKey = () => 'chao-' + tipo; m.ordem = tipo === 'terra' ? 6 : tipo === 'tinta' ? 0 : 5;   // o chão por último: o que está escondido atrás de árvore, carro ou asfalto não gasta desenho
+  return m;
 }
 
 // ---- vegetação: imagens de modelos 3D detalhados, viradas para a câmera ----
-// células: 0-1 copa miúda (nim, oiti), 2 copa rasa, 3-4 copa aberta, 5 coqueiro, 6-7 leve (leguminosas), 8 mangueira, 9 castanhola, 10 carnaúba, 11 cajueiro
-const ARV = { lista: [], frac: [.70, .70, .49, .757, .757, .89, .77, .77, .80, .877, .923, .638],
-  larg: [0.75, 0.74, 0.86, 0.97, 0.91, 0.71, 0.63, 0.94, 0.99, 0.98, 0.42, 0.95], alto: [0.71, 0.71, 0.5, 0.76, 0.77, 0.9, 0.78, 0.78, 0.81, 0.89, 0.93, 0.65] };   // recorte da imagem: só a parte com folha é desenhada
+// células: 0-1 tronco grosso retorcido, 2 moita de folha composta, 3-4 copa aberta, 5 coqueiro, 6-7 leve (leguminosas), 8 e 12 mangueira, 9 castanhola, 10 carnaúba, 11 cajueiro, 13 oiti, 14 nim, 15 moita fechada
+const ARV = { lista: [], frac: [.70, .70, .438, .757, .757, .89, .77, .77, .852, .881, .927, .611, .883, .902, .845, .448],
+  larg: [.75, .75, .92, .97, .91, .71, .63, .94, .98, .91, .42, .96, .96, .90, .95, .96], alto: [.71, .71, .45, .77, .77, .9, .78, .78, .86, .89, .94, .62, .89, .91, .86, .46] };   // recorte da imagem: só a parte com folha é desenhada
+const acaso = (x, z) => { const s = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453; return s - Math.floor(s); };   // sorteio que depende só do lugar
+// o mapa guarda o tipo de copa medido; aqui ele vira uma das espécies comuns nas ruas de Fortaleza (a espécie de cada árvore não foi confirmada)
+const celula = (c, k, q) => k === 2 ? (q < .62 ? 15 : 2) : c === 8 ? (q < .4 ? 8 : q < .72 ? 12 : 13) : c < 2 ? (q < .5 ? 13 : q < .8 ? 14 : c) : c === 2 ? (q < .5 ? 11 : 14) : c === 3 || c === 4 ? (q < .4 ? 14 : c) : c === 6 || c === 7 ? (q < .35 ? 14 : c) : c;
 function sorteiaArvores(D) {   // [x, z, altura, célula, tipo]: 0 copa medida, 1 mata de altura aproximada, 2 moita
   for (let i = 0; i < D.trees.length; i += 5) {
-    const [x, z, h0, c, k] = D.trees.slice(i, i + 5), h = k === 0 ? Math.max(2.8, h0 * .96) : h0, S = h / ARV.frac[c], f = rnd() < .5 ? -1 : 1;
-    if (k === 2) ARV.lista.push({ x, z, h, c, S: S * 1.25, y: -S * .36, f, t: .84 + rnd() * .34, baixa: 1 }); else ARV.lista.push({ x, z, h, c, S, y: k ? -S * .06 : 0, f, t: (k ? .74 : .82) + rnd() * .3 });
+    const [x, z, h0, c0, k] = D.trees.slice(i, i + 5), c = celula(c0, k, acaso(x, z)), h = k === 0 ? Math.max(2.8, h0 * .96) : h0, S = h / ARV.frac[c], f = rnd() < .5 ? -1 : 1;
+    if (k === 2) ARV.lista.push({ x, z, h, c, S: S * (.92 + rnd() * .2), y: -S * .02, f, t: .56 + rnd() * .22, baixa: 1 }); else ARV.lista.push({ x, z, h, c, S, y: k ? -S * .06 : 0, f, t: (k ? .74 : .82) + rnd() * .3 });
   }
 }
-function placasVivas(l, tex, nx, ny, some, sombra, corte) {
+// luz do sol na copa: a normal vem da imagem e gira com a árvore, então o lado claro é sempre o do sol
+const LUZ_COPA = `vec3 nt=texture2D(tN,vUv).rgb; vec2 q=nt.xy*2.-1.; vec3 nW=normalize(vR*q.x+vU*q.y+vD*sqrt(max(.04,1.-dot(q,q)))); vec3 so=vec3(${SOL.x.toFixed(4)},${SOL.y.toFixed(4)},${SOL.z.toFixed(4)}); float d=dot(nW,so), sl=smoothstep(-.25,.95,d), lf=smoothstep(.3,.7,nt.b), tr=pow(max(dot(-vD,normalize(vec3(so.x,0.,so.z))),0.),2.)*lf;
+  lz=vec3(.46,.51,.55)*(.76+.34*nW.y)+vec3(1.06,.97,.72)*sl+vec3(.34,.36,.06)*tr*(.35+.65*sl); lz*=1.+mg*gr*.45*lf; `;
+function placasVivas(l, tex, nx, ny, some, sombra, corte) {   // corte = árvores: recorte da célula, normais e ordem de desenho
   const g = new T3.InstancedBufferGeometry(); g.setAttribute('position', new T3.Float32BufferAttribute([-.5, 0, 0, .5, 0, 0, .5, 1, 0, -.5, 1, 0], 3)); g.setAttribute('uv', new T3.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1], 2)); g.setIndex([0, 1, 2, 0, 2, 3]);
   const a = new Float32Array(l.length * 4), b = new Float32Array(l.length * 4); l.forEach((o, i) => { a.set([o.x, o.y || 0, o.z, o.S], i * 4); b.set([o.c % nx, ny - 1 - Math.floor(o.c / nx), o.f, o.t * (sombra ? 1 - .5 * sombra(o.x, o.z) : 1)], i * 4); });
   const w = new Float32Array(l.length * 3); l.forEach((o, i) => w.set(corte ? [ARV.larg[o.c], ARV.alto[o.c], o.baixa ? 1 : 0] : [1, 1, 0], i * 3)); g.setAttribute('iR', new T3.InstancedBufferAttribute(w, 3));
   g.setAttribute('iP', new T3.InstancedBufferAttribute(a, 4)); g.setAttribute('iC', new T3.InstancedBufferAttribute(b, 4)); g.instanceCount = l.length;
   const m = new T3.MeshBasicMaterial({ map: tex, side: T3.DoubleSide, alphaToCoverage: true });
   m.onBeforeCompile = (s) => {
-    s.uniforms.tempo = U.tempo; s.uniforms.longe = U.longe;
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 iP,iC; attribute vec3 iR; uniform float tempo,longe; varying float vT;')
+    s.uniforms.tempo = U.tempo; s.uniforms.longe = U.longe; s.uniforms.tR = { value: X.ruido }; if (corte) s.uniforms.tN = { value: X['arvores-n'] };
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 iP,iC; attribute vec3 iR; uniform float tempo,longe; varying float vT; varying vec3 vR, vD, vU;')
       .replace('#include <uv_vertex>', `vUv=(vec2(.5+(uv.x-.5)*iC.z*iR.x,uv.y*iR.y*.996+.002)+iC.xy)/vec2(${nx}.,${ny}.);`)
-      .replace('#include <begin_vertex>', `vec3 cP=-(viewMatrix[3].xyz*mat3(viewMatrix)); vec2 dd=cP.xz-iP.xz; float ds=length(dd); dd/=max(ds,.01); float S=iP.w*${some ? `smoothstep(${some.toFixed(1)}*min(longe,2.2),${(some * .6).toFixed(1)}*min(longe,2.2),ds)` : '(iR.z>.5?smoothstep(150.*longe,105.*longe,ds):1.)'}; vec3 transformed=iP.xyz+vec3(dd.y,0.,-dd.x)*(position.x*iR.x*S+sin(tempo*1.3+iP.x*.7+iP.z)*.012*S*position.y*position.y)+vec3(0.,position.y*iR.y*S,0.); vT=iC.w*mix(.74,1.1,.5+.5*dot(dd,normalize(vec2(${SOL.x.toFixed(3)},${SOL.z.toFixed(3)}))));`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vT;').replace('#include <map_fragment>', `#include <map_fragment>\n{ vec2 px=fwidth(vUv)*vec2(textureSize(map,0)); float ld=max(0.,log2(max(px.x,px.y))); float al=diffuseColor.a*(1.+ld*.3); float cv=clamp((al-.42)/max(fwidth(al),.02)+.5,0.,1.); if(cv<.5&&al<.36) discard; diffuseColor=vec4(diffuseColor.rgb*vT,cv); }`);
+      .replace('#include <begin_vertex>', `vec3 cP=-(viewMatrix[3].xyz*mat3(viewMatrix)); vec2 dd=cP.xz-iP.xz; float ds=length(dd); dd/=max(ds,.01); float S=iP.w*${some ? `smoothstep(${some.toFixed(1)}*min(longe,2.2),${(some * .6).toFixed(1)}*min(longe,2.2),ds)` : '(iR.z>.5?smoothstep(150.*longe,105.*longe,ds):1.)'}; float kA=smoothstep(.22,.55,viewMatrix[1][2])*smoothstep(.1,.35,(cP.y-iP.y)/max(length(cP-iP.xyz),.01)); vec3 eR=normalize(mix(vec3(dd.y,0.,-dd.x),vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]),kA)), eU=normalize(mix(vec3(0.,1.,0.),vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1]),kA)); float hS=iR.y*S; vec3 transformed=iP.xyz+eR*(position.x*iR.x*S+sin(tempo*1.3+iP.x*.7+iP.z)*.012*S*position.y*position.y)+vec3(0.,hS*.5,0.)+eU*(position.y-.5)*hS; vR=eR*iC.z; vD=cross(eR,eU); vU=eU; vT=iC.w*${corte ? '1.' : `mix(.74,1.1,.5+.5*dot(dd,normalize(vec2(${SOL.x.toFixed(3)},${SOL.z.toFixed(3)}))))`};`);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vT; varying vec3 vR, vD, vU; uniform sampler2D tR;' + (corte ? 'uniform sampler2D tN;' : '')).replace('#include <map_fragment>', `#include <map_fragment>\n{ vec2 px=fwidth(vUv)*vec2(textureSize(map,0)); float ld=max(0.,log2(max(px.x,px.y))); float al=diffuseColor.a*(1.+ld*.3); ${corte ? 'float mg=clamp(1.15-max(px.x,px.y)*1.5,0.,1.), gr=texture2D(tR,vUv*26.).r+texture2D(tR,vUv*47.+.3).g-1.; al+=mg*gr*.34*step(.12,al)*(1.-step(.985,al));' : ''} float cv=clamp((al-.42)/max(fwidth(al),.02)+.5,0.,1.); if(cv<.5&&al<.36) discard; vec3 lz=vec3(1.); ${corte ? LUZ_COPA : ''} diffuseColor=vec4(diffuseColor.rgb*vT*lz,cv); }`);
   };
-  m.customProgramCacheKey = () => 'viva-' + nx + some; const k = new T3.Mesh(g, m); k.frustumCulled = false;
+  m.customProgramCacheKey = () => 'viva-' + nx + some + !!corte; const k = new T3.Mesh(g, m); k.frustumCulled = false;
   // as mais próximas primeiro: o que fica escondido atrás delas não gasta desenho
   if (corte) k.ordena = (x, z) => { if (Math.hypot(x - k.ox, z - k.oz) < 9) return; k.ox = x; k.oz = z; const n = l.length, d = new Float32Array(n), id = new Uint16Array(n); for (let i = 0; i < n; i++) { d[i] = (l[i].x - x) ** 2 + (l[i].z - z) ** 2; id[i] = i; } id.sort((p, q) => d[p] - d[q]);
     for (const [nm, src, t] of [['iP', a, 4], ['iC', b, 4], ['iR', w, 3]]) { const at = g.attributes[nm], o = at.array === src ? (at.array = new Float32Array(src)) : at.array; for (let i = 0; i < n; i++) for (let j = 0; j < t; j++) o[i * t + j] = src[id[i] * t + j]; at.needsUpdate = true; } };
   k.ox = 1e6; k.oz = 0; return k;
 }
-function capinzal(D, M) {   // capim alto do brejo ao lado do lago, só onde dá para ver da pista
-  const brejo = D.real.capim.map(p => p), noBrejo = (x, z) => brejo.some(p => { let d = false; for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) if ((p[i + 1] > z) !== (p[j + 1] > z) && x < (p[j] - p[i]) * (z - p[i + 1]) / (p[j + 1] - p[i + 1]) + p[i]) d = !d; return d; });
-    // capim e arbustos perto do trajeto, onde o satélite mostra verde
-  const c = document.createElement('canvas'), im = X.solo.image; c.width = im.width; c.height = im.height; const g = c.getContext('2d'); g.drawImage(im, 0, 0); const d = g.getImageData(0, 0, c.width, c.height).data, ver = (x, z) => { const i = Math.floor((x + 475.5) / 840 * c.width), j = Math.floor((z + 420) / 840 * c.height); return i < 0 || j < 0 || i >= c.width || j >= c.height ? 0 : d[(j * c.width + i) * 4] / 255; };
-  const l = [], v = D.patio.V[0], li = new Linha(v.p), vi = D.patio.V.map(k => new Linha(k.p)); const ja = new Set();
-  for (const q of vi) for (let s = 0; s < q.len; s += 1.1) { const p = q.em(s), key = Math.round(p.x) + ',' + Math.round(p.z); if (ja.has(key)) continue; ja.add(key); for (let k = 0; k < 7; k++) { const o = (rnd() < .5 ? -1 : 1) * (3.2 + Math.pow(rnd(), 1.7) * 34), x = p.x - p.uz * o + rnd() * 2, z = p.z + p.ux * o + rnd() * 2, ve = ver(x, z); if (rnd() > ve * 1.25 - .1 || M.solo(x, z) !== 0) continue; const br = noBrejo(x, z); if (br) { for (let q = 0; q < 4; q++) { const bx = x + rnd() * 2.6 - 1.3, bz = z + rnd() * 2.6 - 1.3; if (M.solo(bx, bz) !== 0) continue; l.push({ x: bx, z: bz, y: -.1, S: 1.0 + rnd() * .8, c: rnd() < .5 ? 0 : 1, f: rnd() < .5 ? -1 : 1, t: 1.35 + rnd() * .5 }); } continue; } const r = rnd(), a = ve > .8 && Math.abs(o) > 6; l.push({ x, z, y: -.1, S: r > .965 ? 1.5 + rnd() : (a ? .75 : .42) + rnd() * .5, c: r > .965 ? 2 : r > .9 ? 3 : r > .45 ? 0 : 1, f: rnd() < .5 ? -1 : 1, t: (r > .965 ? .72 : 1.15) + rnd() * (r > .965 ? .2 : .45) }); } }
+// células do capim: 0-1 tufo, 2 arbustinho, 3 tufo com gravetos, 4 capim alto, 5 capim baixo, 6 capim seco, 7 rasteira de folha larga
+function capinzal(D, M) {
+  const dentro = (p, x, z) => { let d = false; for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) if ((p[i + 1] > z) !== (p[j + 1] > z) && x < (p[j] - p[i]) * (z - p[i + 1]) / (p[j + 1] - p[i + 1]) + p[i]) d = !d; return d; }, noBrejo = (x, z) => D.real.capim.some(p => dentro(p, x, z));
+  // capim e arbustos perto do trajeto: verde onde o satélite mostra verde, seco no resto
+  const c = document.createElement('canvas'), im = X.solo.image; c.width = im.width; c.height = im.height; const g = c.getContext('2d'); g.drawImage(im, 0, 0); const d = g.getImageData(0, 0, c.width, c.height).data, ver = (x, z, k = 0) => { const i = Math.floor((x + 475.5) / 840 * c.width), j = Math.floor((z + 420) / 840 * c.height); return i < 0 || j < 0 || i >= c.width || j >= c.height ? 0 : d[(j * c.width + i) * 4 + k] / 255; };
+  const l = [], brejo = [], v = D.patio.V[0], vi = D.patio.V.map(k => new Linha(k.p)), ja = new Set(), lado = () => rnd() < .5 ? -1 : 1, poe = (x, z, S, c, t) => l.push({ x, z, y: -.04 - S * .02, S, c, f: lado(), t });
+  for (const q of vi) for (let s = 0; s < q.len; s += 1.1) { const p = q.em(s), key = Math.round(p.x) + ',' + Math.round(p.z); if (ja.has(key)) continue; ja.add(key); for (let k = 0; k < 15; k++) {
+    const o = lado() * (3.2 + Math.pow(rnd(), 1.7) * 30), x = p.x - p.uz * o + rnd() * 2, z = p.z + p.ux * o + rnd() * 2, ve = ver(x, z), r = rnd(), q2 = rnd(); if (M.solo(x, z) !== 0 || noBrejo(x, z) || ver(x, z, 2) > .5) continue; const perto = Math.abs(o) < 6;
+    if (ve > .3 + q2 * .4) { if (r < .60) poe(x, z, (perto ? .55 : .8) + rnd() * .5, 5, .62 + rnd() * .22); else if (r < .74) poe(x, z, .7 + rnd() * .8, 7, .58 + rnd() * .2); else if (r < .95) poe(x, z, (ve > .8 && !perto ? .75 : .42) + rnd() * .5, r < .85 ? 0 : 1, 1.1 + rnd() * .4); else poe(x, z, 1.3 + rnd() * .9, 2, .72 + rnd() * .2); }
+    else if (r < .40 && ver(x, z, 1) < .7) poe(x, z, .45 + rnd() * .55, 6, .62 + rnd() * .22); else if (r < .47) poe(x, z, .4 + rnd() * .4, r < .44 ? 5 : 3, .9 + rnd() * .3); } }
+  // mato no pé dos muros e das cercas do pátio
+  for (const f of D.real.muro.concat(D.real.tela)) for (let i = 0; i + 3 < f.length; i += 2) { const [ax, az, bx, bz] = f.slice(i, i + 4), L = Math.hypot(bx - ax, bz - az), nx = -(bz - az) / L, nz = (bx - ax) / L; for (let s = 0; s < L; s += .55) { if (rnd() < .25) continue; const o = lado() * (.32 + rnd() * .45), x = ax + (bx - ax) * s / L + nx * o, z = az + (bz - az) * s / L + nz * o; if (M.solo(x, z) !== 0) continue; const r = rnd(); poe(x, z, r < .5 ? .7 + rnd() * .8 : .5 + rnd() * .6, r < .5 ? 7 : r < .8 ? 5 : r < .9 ? 6 : 1, .55 + rnd() * .22); } }
   // beira do lago: tufos soltos, sem cercar a água
-  M.lago.forEach((p, i) => { for (let k = 0; k < 3; k++) { if (rnd() < .35) continue; const q = M.lago[(i + 1) % M.lago.length], t = rnd(), e = rnd() * 1.6, a = q[0] - p[0], b = q[1] - p[1], z = Math.hypot(a, b) || 1; let x = p[0] + a * t + b / z * e, y = p[1] + b * t - a / z * e; if (M.dentroLago(x, y)) { x -= 2 * b / z * e; y += 2 * a / z * e; } l.push({ x, z: y, y: -.1, S: .6 + rnd() * .9, c: rnd() < .5 ? 0 : 1, f: rnd() < .5 ? -1 : 1, t: 1.1 + rnd() * .5 }); } });
-  for (const o of l) o.y += M.altura(o.x, o.z); return l.filter(o => !M.dentroLago(o.x, o.z));
+  M.lago.forEach((p, i) => { for (let k = 0; k < 3; k++) { if (rnd() < .35) continue; const q = M.lago[(i + 1) % M.lago.length], t = rnd(), e = rnd() * 1.6, a = q[0] - p[0], b = q[1] - p[1], z = Math.hypot(a, b) || 1; let x = p[0] + a * t + b / z * e, y = p[1] + b * t - a / z * e; if (M.dentroLago(x, y)) { x -= 2 * b / z * e; y += 2 * a / z * e; } poe(x, y, .6 + rnd() * .9, rnd() < .5 ? 0 : 5, 1.0 + rnd() * .4); } });
+  // brejo ao lado do lago: capim alto e fechado, visível de longe
+  for (const p of D.real.capim) { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (let i = 0; i < p.length; i += 2) { x0 = Math.min(x0, p[i]); x1 = Math.max(x1, p[i]); z0 = Math.min(z0, p[i + 1]); z1 = Math.max(z1, p[i + 1]); }
+    for (let x = x0; x < x1; x += 1.75) for (let z = z0; z < z1; z += 1.75) { const a = x + rnd() * 1.6, b = z + rnd() * 1.6; if (!dentro(p, a, b) || M.solo(a, b) !== 0 || M.solo(a + 1.3, b) || M.solo(a - 1.3, b) || M.solo(a, b + 1.3) || M.solo(a, b - 1.3)) continue; brejo.push({ x: a, z: b, y: -.12, S: 2.0 + rnd() * 1.0, c: 4, f: lado(), t: .85 + rnd() * .3 }); } }
+  for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; }   // fora de ordem: em aparelho fraco metade some por igual
+  const sobe = (l) => { for (const o of l) o.y += M.altura(o.x, o.z); return l.filter(o => !M.dentroLago(o.x, o.z)); }; return [sobe(l), sobe(brejo)];
 }
 
 // ---- carros ----
@@ -205,18 +225,23 @@ function pecasVolante() {
 }
 
 // ---- muros: reboco manchado, pilaretes e pingadeira ----
-function muros(cercas, RE, add, MAT) {
-  const W = 1024, H = 256, t = textura(W, H, (g) => {
-    g.drawImage(X.reboco.image, 0, 0, W, W); g.fillStyle = 'rgba(70,72,72,.16)'; g.fillRect(0, 0, W, H); { const k = g.createLinearGradient(0, 0, 0, 70); k.addColorStop(0, 'rgba(38,40,38,.62)'); k.addColorStop(1, 'rgba(38,40,38,0)'); g.fillStyle = k; g.fillRect(0, 0, W, 70); }
-    for (let i = 0; i < 90; i++) { const x = rnd() * W, l = 30 + rnd() * 150, w = 3 + rnd() * 16, k = g.createLinearGradient(0, 0, 0, l); k.addColorStop(0, `rgba(62,58,48,${.12 + rnd() * .22})`); k.addColorStop(1, 'rgba(62,58,48,0)'); g.fillStyle = k; g.fillRect(x, 0, w, l); }
-    for (let i = 0; i < 26; i++) { const x = rnd() * W, y = rnd() * H, a = 18 + rnd() * 60; const k = g.createRadialGradient(x, y, 0, x, y, a); k.addColorStop(0, rnd() < .5 ? 'rgba(255,252,244,.28)' : 'rgba(120,108,88,.20)'); k.addColorStop(1, 'rgba(120,108,88,0)'); g.fillStyle = k; g.fillRect(x - a, y - a, 2 * a, 2 * a); }
-    const k = g.createLinearGradient(0, H, 0, H - 95); k.addColorStop(0, 'rgba(104,76,48,.68)'); k.addColorStop(.35, 'rgba(110,84,56,.30)'); k.addColorStop(1, 'rgba(110,84,56,0)'); g.fillStyle = k; g.fillRect(0, H - 95, W, 95);
-    for (let i = 0; i < 120; i++) { g.fillStyle = `rgba(84,86,52,${rnd() * .22})`; const h = 6 + rnd() * 26; g.fillRect(rnd() * W, H - h, 6 + rnd() * 26, h); } }, 1);
-  t.anisotropy = 6; const m = new Malha(), c = cor('#d2d1ca'), cp = cor('#8d8c86'), h = 2.4;
+function muros(cercas, RE, add, MAT) {   // muro de alvenaria caiado, pilar a cada 5 m e respaldo escuro de mofo, como nas fotos da Rua São Benedito
+  const W = 1024, H = 256, t = textura(W, H, (g) => {   // 1024 = 10 m, 256 = 2,4 m
+    g.drawImage(X.muro.image, 0, 0, 1024, 1024, 0, 0, W / 2, W / 2); g.drawImage(X.muro.image, 0, 0, 1024, 1024, W / 2, -120, W / 2, W / 2); g.fillStyle = 'rgba(232,232,227,.46)'; g.fillRect(0, 0, W, H);
+    const escorre = (x, y, l, w, a) => { const k = g.createLinearGradient(0, y, 0, y + l); k.addColorStop(0, `rgba(40,42,38,${a})`); k.addColorStop(.5, `rgba(52,53,47,${a * .55})`); k.addColorStop(1, 'rgba(60,60,52,0)'); g.fillStyle = k; g.fillRect(x, y, w, l); };
+    for (let i = 0; i < 150; i++) escorre(rnd() * W, 14, 20 + Math.pow(rnd(), 2) * 190, 2 + rnd() * 13, .10 + rnd() * .34);
+    for (let i = 0; i < 9; i++) { const x = rnd() * W; for (let k = 0; k < 9; k++) escorre(x + rnd() * 46, 12, 60 + rnd() * 130, 4 + rnd() * 12, .16); }
+    { const k = g.createLinearGradient(0, 0, 0, 40); k.addColorStop(0, 'rgba(38,39,35,.80)'); k.addColorStop(.6, 'rgba(48,49,44,.55)'); k.addColorStop(1, 'rgba(48,49,44,0)'); g.fillStyle = k; g.fillRect(0, 0, W, 40); }
+    const k = g.createLinearGradient(0, H, 0, H - 80); k.addColorStop(0, 'rgba(82,68,46,.72)'); k.addColorStop(.35, 'rgba(92,80,58,.30)'); k.addColorStop(1, 'rgba(110,84,56,0)'); g.fillStyle = k; g.fillRect(0, H - 80, W, 80);
+    for (let i = 0; i < 160; i++) { g.fillStyle = `rgba(66,74,40,${rnd() * .26})`; const h = 5 + rnd() * 30; g.fillRect(rnd() * W, H - h, 5 + rnd() * 24, h); }
+    g.strokeStyle = 'rgba(40,40,36,.45)'; g.lineWidth = 1; for (let i = 0; i < 7; i++) { let x = rnd() * W, y = 40 + rnd() * 150; g.beginPath(); g.moveTo(x, y); for (let q = 0; q < 14; q++) g.lineTo(x += 4 + rnd() * 12, y += rnd() * 10 - 4.5); g.stroke(); } }, 1);
+  t.anisotropy = 6; const m = new Malha(), c = cor('#dcdcd6'), cp = cor('#77776f'), cb = cor('#c9c9c2'), h = 2.4;
   for (const f of cercas.concat(RE.muro)) { let u = 0; for (let i = 0; i + 3 < f.length; i += 2) {
     const ax = f[i], az = f[i + 1], bx = f[i + 2], bz = f[i + 3], L = Math.hypot(bx - ax, bz - az); if (L < .05) continue; const nx = -(bz - az) / L, nz = (bx - ax) / L, rot = Math.atan2(bz - az, bx - ax);
-    for (const s of [-1, 1]) { const o = s * .07, a = [ax + nx * o, -.1, az + nz * o], b = [bx + nx * o, -.1, bz + nz * o], u0 = u / 9, u1 = (u + L) / 9, q = [a, b, [b[0], h, b[2]], [a[0], h, a[2]]], uv = [[u0, 0], [u1, 0], [u1, 1], [u0, 1]]; if (s < 0) { q.reverse(); uv.reverse(); } m.quad(...q, [nx * s, 0, nz * s], c, uv); }
-    m.caixa((ax + bx) / 2, h - .16, (az + bz) / 2, L + .1, .2, .22, cp, rot); for (let k = 0; k <= L; k += 2.6) m.caixa(ax + (bx - ax) * k / L, -.1, az + (bz - az) * k / L, .22, h + .1, .21, c, rot); u += L; } }
+    const face = (s0, s1, o, y0, y1, col, v0 = 0, v1 = 1) => { for (const s of [-1, 1]) { const P = (d, y) => [ax + (bx - ax) * d / L + nx * o * s, y, az + (bz - az) * d / L + nz * o * s], q = [P(s0, y0), P(s1, y0), P(s1, y1), P(s0, y1)], uv = [[(u + s0) / 10, v0], [(u + s1) / 10, v0], [(u + s1) / 10, v1], [(u + s0) / 10, v1]]; if (s < 0) { q.reverse(); uv.reverse(); } m.quad(...q, [nx * s, 0, nz * s], col, uv); } };
+    face(0, L, .07, -.1, h, c); face(0, L, .105, h - .24, h + .02, cb, .84, 1); m.caixa((ax + bx) / 2, h - .02, (az + bz) / 2, L + .1, .07, .25, cp, rot);   // cinta de concreto e respaldo
+    for (let k = (5 - u % 5) % 5; k <= L; k += 5) { const e0 = Math.max(0, k - .14), e1 = Math.min(L, k + .14); if (e1 - e0 < .05) continue; face(e0, e1, .125, -.1, h, cb); for (const [d, s] of [[e0, -1], [e1, 1]]) { const x = ax + (bx - ax) * d / L, z = az + (bz - az) * d / L; m.quad([x - nx * .125, -.1, z - nz * .125], [x + nx * .125, -.1, z + nz * .125], [x + nx * .125, h, z + nz * .125], [x - nx * .125, h, z - nz * .125], [(bx - ax) / L * s, 0, (bz - az) / L * s], cp, [[.3, 0], [.33, 0], [.33, 1], [.3, 1]]); } }
+    u += L; } }
   add(m.fim(), MAT({ map: t, side: T3.DoubleSide }), true, false);
 }
 
@@ -242,21 +267,26 @@ function predios(casas, add, MAT, alta, D, M) {
   const F = [
     fach((g) => { jan(g, 46, 110, 128, 110, 2, 1); g.fillStyle = 'rgba(0,0,0,.2)'; g.fillRect(286, 104, 118, 280); g.fillStyle = '#ddd9d0'; g.fillRect(280, 100, 118, 284); g.fillStyle = '#5a3d28'; g.fillRect(290, 110, 98, 274); g.strokeStyle = 'rgba(20,10,4,.5)'; g.lineWidth = 3; for (const [x, y, w, h] of [[300, 122, 34, 100], [344, 122, 34, 100], [300, 240, 34, 124], [344, 240, 34, 124]]) g.strokeRect(x, y, w, h); g.fillStyle = '#c9b36a'; g.fillRect(376, 252, 6, 14); g.fillStyle = '#3a3a38'; g.fillRect(430, 130, 12, 20); suj(g); }),
     fach((g) => { g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(40, 74, 440, 310); const k = g.createLinearGradient(0, 80, 0, H); k.addColorStop(0, '#8d9194'); k.addColorStop(1, '#a9adaf'); g.fillStyle = k; g.fillRect(48, 82, 420, 302); for (let y = 84; y < H; y += 11) { g.fillStyle = 'rgba(30,34,38,.4)'; g.fillRect(48, y, 420, 3); g.fillStyle = 'rgba(255,255,255,.22)'; g.fillRect(48, y + 4, 420, 2); } g.fillStyle = 'rgba(60,40,20,.12)'; for (let i = 0; i < 18; i++) g.fillRect(50 + rnd() * 400, 90 + rnd() * 200, 20 + rnd() * 60, 40); g.fillStyle = '#4b5053'; g.fillRect(245, H - 26, 26, 10); suj(g); }),
-    fach((g) => { jan(g, 34, 100, 190, 118, 4); jan(g, 286, 100, 190, 118, 4); g.fillStyle = 'rgba(0,0,0,.1)'; g.fillRect(0, H - 7, W, 7); ar(g, 220, 280); suj(g); }),
+    fach((g) => { jan(g, 34, 96, 190, 122, 4); jan(g, 286, 96, 190, 122, 4); g.fillStyle = 'rgba(0,0,0,.1)'; g.fillRect(0, H - 7, W, 7); ar(g, 222, 132); suj(g); g.fillStyle = 'rgba(120,118,110,.55)'; g.fillRect(0, H - 40, W, 40); }),
     fach((g) => { g.fillStyle = 'rgba(0,0,0,.10)'; for (let x = 0; x < W; x += 128) g.fillRect(x, 0, 3, H); g.fillStyle = 'rgba(80,70,55,.10)'; g.fillRect(0, H * .72, W, H * .28); suj(g); }),
     // apartamento: janelas e varanda por pavimento
     fach((g) => { jan(g, 28, 96, 104, 112, 2); g.fillStyle = '#1b2226'; g.fillRect(196, 60, 186, 250); jan(g, 214, 90, 150, 200, 3); g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(190, 56, 198, 20); g.fillStyle = 'rgba(214,226,230,.55)'; g.fillRect(186, 226, 206, 92); g.strokeStyle = '#e9ebeb'; g.lineWidth = 5; g.strokeRect(186, 226, 206, 92); g.fillStyle = '#d5d2c9'; g.fillRect(180, 318, 218, 16); jan(g, 432, 120, 50, 64, 1); g.fillStyle = 'rgba(0,0,0,.16)'; g.fillRect(0, H - 14, W, 5); }),
+    // galpão: pilares, combogó no alto, janelas com grade e barrado; a imagem cobre a altura toda
+    fach((g) => { g.fillStyle = 'rgba(120,122,120,.10)'; for (let x = 0; x < W; x += 128) g.fillRect(x, 60, 2, H); g.fillStyle = 'rgba(0,0,0,.30)'; g.fillRect(74, 52, 364, 46); for (let i = 0; i < 26; i++) for (let j = 0; j < 3; j++) { g.fillStyle = '#23282a'; g.fillRect(79 + i * 13.8, 56 + j * 13.6, 9, 9); g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(79 + i * 13.8, 65 + j * 13.6, 9, 2); }
+      jan(g, 96, 176, 130, 84, 3, 1); jan(g, 286, 176, 130, 84, 3, 1); g.fillStyle = 'rgba(0,0,0,.20)'; g.fillRect(30, 0, 6, H); g.fillStyle = '#dcdad2'; g.fillRect(0, 0, 30, H); g.fillRect(W - 30, 0, 30, H); g.fillStyle = 'rgba(0,0,0,.14)'; g.fillRect(W - 34, 0, 4, H); g.fillStyle = '#c2c0b8'; g.fillRect(0, 0, W, 22); g.fillStyle = 'rgba(0,0,0,.22)'; g.fillRect(0, 22, W, 5); suj(g); g.fillStyle = 'rgba(112,112,106,.60)'; g.fillRect(0, H - 34, W, 34); }),
   ].map(t => ({ m: new Malha(), t }));
   const tz = new Malha(), tm = new Malha(), tc = new Malha(), tons = ['#f3e6cd', '#ffffff', '#ecc98c', '#dca186', '#bcd3cd', '#ead6b4', '#c9d6b0', '#e8ba72', '#ded7cd', '#a8c6d6', '#d9a99a', '#f5f1e6'].map(cor), telha = ['#ffffff', '#e8dcd2', '#cfc4bb'].map(cor);
   const S = [SOL.x, SOL.z];
   const todas = [...F.map(f => f.m), tz, tm, tc];
   for (const b of casas) {
     const ini = todas.map(m => m.p.length), hs = b.p.map(q => M.altura(q.x, q.y)), pe = Math.min(...hs), cota = hs.reduce((a, v) => a + v, 0) / hs.length;
-    const { p, det, gran } = b, h = b.h, alto = h > 9, k = det ? (gran ? 3 : 2) : alto ? 4 : gran ? (rnd() < .5 ? 3 : 1) : rnd() < .6 ? 0 : rnd() < .6 ? 1 : 2, f = F[k].m, c = b.cr ? cor(b.cr[1]) : alto ? cor(['#f0e2c8', '#f2efe8', '#e9dcc4', '#efe9dc'][rnd() * 4 | 0]) : det ? cor(rnd() < .8 ? '#f4f4f0' : '#c4d8e2') : tons[Math.floor(rnd() * tons.length)].clone(); c.multiplyScalar(.86 + rnd() * .14);
+    const { p, det, gran } = b, h = b.h, alto = h > 9, patio = !!b.cr, k = patio ? (b.ar > 1200 ? 5 : b.ar < 40 ? 0 : 2) : det ? (gran ? 5 : 2) : alto ? 4 : gran ? (rnd() < .5 ? 3 : 1) : rnd() < .6 ? 0 : rnd() < .6 ? 1 : 2, f = F[k].m, c = b.cr ? cor(b.cr[1]) : alto ? cor(h > 30 ? (h > 35 ? '#e6cda6' : '#f3ecdc') : ['#f0e2c8', '#f2efe8', '#e9dcc4', '#efe9dc'][acaso(b.p[0].x, b.p[0].y) * 4 | 0]) : det ? cor(rnd() < .8 ? '#f4f4f0' : '#c4d8e2') : tons[Math.floor(rnd() * tons.length)].clone(); c.multiplyScalar(.86 + rnd() * .14);
     const chapa = b.cr && b.cr[0] !== 'telha', plati = b.cr ? chapa : gran || det || alto || b.tel !== 0 || b.ar < 26, top = plati ? h + .45 : h, comp = [];
     for (let i = 0; i < p.length; i++) {
-      const a = p[i], q = p[(i + 1) % p.length], L = a.distanceTo(q); if (L < .05) continue; const nx = (q.y - a.y) / L, nz = -(q.x - a.x) / L, u = Math.max(1, Math.round(L / 5)), v = k === 3 ? 1 : Math.max(1, Math.round(h / 3)), liso = L < 2; comp.push([L, nx, nz]);
+      const a = p[i], q = p[(i + 1) % p.length], L = a.distanceTo(q); if (L < .05) continue; const nx = (q.y - a.y) / L, nz = -(q.x - a.x) / L, u = Math.max(1, Math.round(L / 5)), v = k === 3 || k === 5 ? 1 : Math.max(1, Math.round(h / 3)), liso = L < 2; comp.push([L, nx, nz]);
       (liso ? F[3].m : f).quad([a.x, -.15, a.y], [q.x, -.15, q.y], [q.x, h, q.y], [a.x, h, a.y], [nx, 0, nz], c, [[0, 0], [liso ? L / 5 : u, 0], [liso ? L / 5 : u, v], [0, v]]);
+      // pátio: laje de proteção sobre as janelas, pilares e condutor de água, com volume de verdade
+      if ((patio || det) && L > 5 && h > 2.8) { const cc = cor('#bdbbb3'), at = Math.atan2(q.y - a.y, q.x - a.x), mx = (a.x + q.x) / 2, mz = (a.y + q.y) / 2, X1 = F[3].m; if (k === 2) for (let e = 1; e <= v; e++) X1.caixa(mx + nx * .34, h * e / v - .52, mz + nz * .34, L, .10, .68, cc, at); for (let e = 0; e <= u; e++) { const t = Math.min(.985, Math.max(.015, e / u)), px = a.x + (q.x - a.x) * t, pz = a.y + (q.y - a.y) * t; X1.caixa(px + nx * .08, -.1, pz + nz * .08, k === 5 ? .32 : .22, h + .1, .17, k === 5 ? cor('#d8d6ce') : cc, at); if (e % 3 === 1) X1.caixa(px + nx * .21 + (q.x - a.x) / L * .3, -.1, pz + nz * .21 + (q.y - a.y) / L * .3, .09, h, .09, cor('#a9aba8'), at); } }
       if (chapa) { const d = .55, A = [a.x + nx * d, h + .02, a.y + nz * d], Q = [q.x + nx * d, h + .02, q.y + nz * d], ct = cor(b.cr[0]); tm.quad([a.x, h + .1, a.y], [q.x, h + .1, q.y], Q, A, [0, 1, 0], ct, [[0, 0], [L / 4, 0], [L / 4, .15], [0, .15]]); F[3].m.quad([A[0], h - .16, A[2]], [Q[0], h - .16, Q[2]], Q, A, [nx, 0, nz], ct); }
       else if (plati) { F[3].m.quad([a.x, h, a.y], [q.x, h, q.y], [q.x, top, q.y], [a.x, top, a.y], [nx, 0, nz], c, [[0, .8], [L / 5, .8], [L / 5, .98], [0, .98]]); F[3].m.caixa((a.x + q.x) / 2 + nx * .03, top - .02, (a.y + q.y) / 2 + nz * .03, L + .12, .1, .24, cor('#cfcac0'), Math.atan2(q.y - a.y, q.x - a.x)); if (alto) for (let y = 3; y < h; y += 3) { const k = y * h / (Math.max(1, Math.round(h / 3)) * 3) - .1, d = .14, A = [a.x + nx * d, 0, a.y + nz * d], Q = [q.x + nx * d, 0, q.y + nz * d]; F[3].m.quad([A[0], k, A[2]], [Q[0], k, Q[2]], [Q[0], k + .16, Q[2]], [A[0], k + .16, A[2]], [nx, 0, nz], c); F[3].m.quad([a.x, k, a.y], [q.x, k, q.y], [Q[0], k, Q[2]], [A[0], k, A[2]], [0, -1, 0], c); } }
     }

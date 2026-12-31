@@ -114,9 +114,14 @@ function terreno(R) {
   return { alt, assenta };
 }
 
+function ladrilhos(g, lado = 220) {
+  const p = g.attributes.position, n = p.count; if (g.index || n < 9000) return [g]; const T = new Map();
+  for (let i = 0; i < n; i += 3) { const k = Math.floor((p.getX(i) + p.getX(i + 1) + p.getX(i + 2)) / 3 / lado) * 1000 + Math.floor((p.getZ(i) + p.getZ(i + 1) + p.getZ(i + 2)) / 3 / lado); let l = T.get(k); if (!l) T.set(k, l = []); l.push(i); }
+  return [...T.values()].map(l => { const q = new T3.BufferGeometry(); for (const nm in g.attributes) { const a = g.attributes[nm], s = a.itemSize, o = new Float32Array(l.length * 3 * s); l.forEach((i, j) => o.set(a.array.subarray(i * s, (i + 3) * s), j * 3 * s)); q.setAttribute(nm, new T3.BufferAttribute(o, s)); } q.computeBoundingSphere(); return q; });
+}
 function montarMundo(D, cena, alta) {
   const M = {}, MAT = (o) => new T3.MeshLambertMaterial(Object.assign({ vertexColors: true }, o));
-  const RE = D.real, TR = terreno(RE.rel); const add = (g, m, rec = true, cast = false, solto = false) => { if (!solto) TR.assenta(g); const k = new T3.Mesh(g, m); k.receiveShadow = rec; k.castShadow = cast; k.matrixAutoUpdate = false; cena.add(k); return k; };
+  const RE = D.real, TR = terreno(RE.rel); const add = (g, m, rec = true, cast = false, solto = false) => { if (!solto) TR.assenta(g); let k; for (const q of ladrilhos(g)) { k = new T3.Mesh(q, m); k.receiveShadow = rec; k.castShadow = cast; k.matrixAutoUpdate = false; if (m.ordem) k.renderOrder = m.ordem; cena.add(k); } return k; };
   const branco = cor('#ffffff');
   const PT = D.patio;
   M.altura = TR.alt;
@@ -176,7 +181,8 @@ function montarMundo(D, cena, alta) {
   // semáforos
   const lampG = new T3.CircleGeometry(.11, 14), LC = { r: '#ff2a1f', y: '#ffc21a', g: '#1fe07a' }, lig = {}, des = {}; for (const c in LC) { lig[c] = new T3.MeshBasicMaterial({ color: cor(LC[c]) }); des[c] = new T3.MeshBasicMaterial({ color: cor(LC[c]).multiplyScalar(.16) }); }
   M.focos = [];
-  const foco = (sn, x, y, z, ux, uz) => { postes.caixa(x, y - .55, z, .34, 1.1, .2, cor('#14171a'), Math.atan2(uz, ux) + Math.PI / 2); const o = { sn, l: {} };['r', 'y', 'g'].forEach((c, i) => { const k = new T3.Mesh(lampG, des[c]); k.position.set(x - ux * .13, y + .35 - i * .34 + M.altura(x, z), z - uz * .13); k.rotation.y = Math.atan2(-ux, -uz); cena.add(k); o.l[c] = k; }); M.focos.push(o); };
+  const foco = (sn, x, y, z, ux, uz) => { postes.caixa(x, y - .55, z, .34, 1.1, .2, cor('#14171a'), Math.atan2(uz, ux) + Math.PI / 2); { const a = Math.atan2(uz, ux) + Math.PI / 2; postes.caixa(x + ux * .06, y - .68, z + uz * .06, .60, 1.36, .02, cor('#101214'), a); for (const [d, w, h, e] of [[-.31, .035, 1.40, -.70], [.31, .035, 1.40, -.70], [0, .60, .035, -.70], [0, .60, .035, .665]]) postes.caixa(x + ux * .055 - uz * d, y + e, z + uz * .055 + ux * d, w, h, .03, cor('#e8e8e4'), a); for (let i = 0; i < 3; i++) postes.geo(new T3.CylinderGeometry(.125, .125, .2, 10, 1, true, Math.PI * .5, Math.PI), cor('#0c0e0f'), mat4(x - ux * .2, y + .35 - i * .34, z - uz * .2, 0, Math.atan2(-ux, -uz), 0).multiply(new T3.Matrix4().makeRotationX(Math.PI / 2))); }
+    const o = { sn, l: {} };['r', 'y', 'g'].forEach((c, i) => { const k = new T3.Mesh(lampG, des[c]); k.position.set(x - ux * .13, y + .35 - i * .34 + M.altura(x, z), z - uz * .13); k.rotation.y = Math.atan2(-ux, -uz); cena.add(k); o.l[c] = k; }); M.focos.push(o); };
   for (const s of M.sinais) {
     if (s.i === 4 || s.cls === 'fora') continue; ret(s.x - s.ux * s.rec, s.z - s.uz * s.rec, s.ux, s.uz, s.w, s.mao);
     const { ux, uz } = s, l = s.w / 2 + .7, L = l - (s.mao ? 0 : s.w / 4), a = s.longe || 1, bx = s.x + ux * a - uz * l, bz = s.z + uz * a + ux * l;   // braço: do outro lado do cruzamento quando há espaço
@@ -241,7 +247,7 @@ function montarMundo(D, cena, alta) {
   // ---- vegetação e céu ----
   arredores(D, add, MAT);
   for (const a of ARV.lista) a.y = (a.y || 0) + M.altura(a.x, a.z);
-  M.mata = placasVivas(ARV.lista, X.arvores, 4, 3, 0, null, true); cena.add(M.mata); M.capim = placasVivas(capinzal(D, M), X.capim, 4, 1, 62, M.sombra); cena.add(M.capim);
+  M.mata = placasVivas(ARV.lista, X.arvores, 4, 4, 0, null, true); cena.add(M.mata); { const [baixo, alto] = capinzal(D, M); M.capim = placasVivas(baixo, X.capim, 4, 2, 62, M.sombra); cena.add(M.capim); const b = placasVivas(alto, X.capim, 4, 2, 0, M.sombra); cena.add(b); M.nCapim = [baixo.length, alto.length]; }
   const ceu = new T3.Mesh(new T3.SphereGeometry(1500, 48, 16, 0, Math.PI * 2, 0, Math.PI * 2112 / 4096), new T3.MeshBasicMaterial({ side: T3.BackSide, fog: false, depthWrite: false, toneMapped: false, map: X.ceu })); ceu.rotation.y = Math.PI; ceu.renderOrder = -1; cena.add(ceu); M.ceu = ceu;
   M.B = B; M.matCor = MAT({}); return M;
 }
